@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -18,7 +19,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -50,10 +50,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.example.culturapp_android.data.Film
 import com.example.culturapp_android.data.Manga
 import com.example.culturapp_android.data.Roman
@@ -61,16 +61,19 @@ import com.example.culturapp_android.data.Serie
 import com.example.culturapp_android.data.Wattpad
 import com.example.culturapp_android.data.Webtoon
 
+
 private fun String?.sanitizeString(): String? {
     val trimmed = (this ?: "").trim()
     return if (trimmed.isEmpty() || trimmed.equals("None", ignoreCase = true) || trimmed.equals("null", ignoreCase = true) || trimmed.equals("0", ignoreCase = true)) null else trimmed
 }
 
 val TYPE_OPTIONS = listOf(
-    "ANIME", "S_F_ANIME", "S_ANIME", "P_MANGA", "MANGA", "WEBTOON", "WATTPAD",
-    "DOCUMENTAIRE", "S_FILM", "S_DOCUMENTAIRE", "P_MANHWA", "MANHWA", "NOCTELLER",
-    "FILM", "S_F_DOCUMENTAIRE", "S_SERIE", "P_ROMAN", "ROMAN", "S_F_CONCERT", "S_KDRAMA",
-    "P_BD", "MANHUA", "P_ROMAN-G", "P_MANHUA"
+    "FILM", "ANIME", "DOCUMENTAIRE",
+    "S_SERIE", "S_FILM", "S_ANIME", "S_DOCUMENTAIRE", "S_KDRAMA",
+    "P_ROMAN", "P_MANGA", "P_MANHWA", "P_ROMAN-G", "P_MANHUA", "P_BD",
+    "ROMAN", "MANGA", "MANHWA", "MANHUA",
+    "WEBTOON",
+    "WATTPAD", "NOCTELLER"
 )
 
 val GENRE_OPTIONS = listOf(
@@ -101,7 +104,8 @@ fun DropdownMenuField(
     ) {
         OutlinedTextField(
             value = selectedValue,
-            onValueChange = onValueChange,
+            onValueChange = {},
+            readOnly = true,
             label = { Text(label) },
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
             colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors(),
@@ -109,18 +113,11 @@ fun DropdownMenuField(
                 .menuAnchor()
                 .fillMaxWidth()
         )
-        val filteredOptions = remember(selectedValue, options) {
-            if (selectedValue.isBlank()) options
-            else {
-                val filtered = options.filter { it.contains(selectedValue, ignoreCase = true) }
-                if (filtered.isNotEmpty()) filtered else options
-            }
-        }
         ExposedDropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false }
         ) {
-            filteredOptions.forEach { option ->
+            options.forEach { option ->
                 DropdownMenuItem(
                     text = { Text(option) },
                     onClick = {
@@ -314,6 +311,7 @@ fun NumberCounter(
 }
 
 
+
 @Composable
 fun AddEditFilmDialog(
     film: Film? = null,
@@ -334,12 +332,21 @@ fun AddEditFilmDialog(
     var sortie by remember { mutableStateOf(film?.sortie ?: "") }
     var notice by remember { mutableStateOf(film?.notice ?: "") }
 
-    Dialog(onDismissRequest = onDismiss) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false
+        )
+    ) {
         Surface(
             shape = RoundedCornerShape(16.dp),
             color = MaterialTheme.colorScheme.surface,
             tonalElevation = 6.dp,
-            modifier = Modifier.padding(16.dp)
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
+                .imePadding()
         ) {
             Column(
                 modifier = Modifier.padding(20.dp)
@@ -375,16 +382,62 @@ fun AddEditFilmDialog(
 
                     Spacer(modifier = Modifier.height(8.dp))
 
-                    Column {
-                        Text("Note : ${note}/20")
+                    Column(
+                        modifier = Modifier.padding(horizontal = 2.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Note",
+                                style = MaterialTheme.typography.titleMedium
+                            )
 
-                        Slider(
-                            value = note,
-                            onValueChange = { note = it },
-                            valueRange = 0f..20f,
-                            steps = 79
-                        )
+                            Spacer(Modifier.weight(1f))
+
+                            Text(
+                                text = "%.2f / 20".format(note),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            IconButton(
+                                onClick = {
+                                    note = (note - 0.25f).coerceAtLeast(0f)
+                                }
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Remove,
+                                    contentDescription = "Diminuer"
+                                )
+                            }
+
+                            Slider(
+                                modifier = Modifier.weight(1f),
+                                value = note,
+                                onValueChange = { note = it },
+                                valueRange = 0f..20f,
+                                steps = 79
+                            )
+
+                            IconButton(
+                                onClick = {
+                                    note = (note + 0.25f).coerceAtMost(20f)
+                                }
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Add,
+                                    contentDescription = "Augmenter"
+                                )
+                            }
+                        }
                     }
+
 
                     Spacer(modifier = Modifier.height(8.dp))
 
@@ -414,45 +467,9 @@ fun AddEditFilmDialog(
 
                     Spacer(modifier = Modifier.height(8.dp))
 
-                    DropdownMenuField(
-                        label = "Type",
-                        selectedValue = type,
-                        options = TYPE_OPTIONS,
-                        onValueChange = { type = it }
-                    )
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    DropdownMenuField(
-                        label = "Genre",
-                        selectedValue = genre,
-                        options = GENRE_OPTIONS,
-                        onValueChange = { genre = it }
-                    )
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    DropdownMenuField(
-                        label = "VO / Langue",
-                        selectedValue = vo,
-                        options = VO_OPTIONS,
-                        onValueChange = { vo = it }
-                    )
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
                     MultiYearSelector(
                         value = anneeVu,
                         onValueChange = { anneeVu = it }
-                    )
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    OutlinedTextField(
-                        value = sortie,
-                        onValueChange = { sortie = it },
-                        label = { Text("Sortie") },
-                        modifier = Modifier.fillMaxWidth()
                     )
 
                     Spacer(modifier = Modifier.height(8.dp))
@@ -524,6 +541,42 @@ fun AddEditFilmDialog(
 
                     Spacer(modifier = Modifier.height(8.dp))
 
+                    DropdownMenuField(
+                        label = "Type",
+                        selectedValue = type,
+                        options = TYPE_OPTIONS,
+                        onValueChange = { type = it }
+                    )
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    DropdownMenuField(
+                        label = "Genre",
+                        selectedValue = genre,
+                        options = GENRE_OPTIONS,
+                        onValueChange = { genre = it }
+                    )
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    DropdownMenuField(
+                        label = "VO / Langue",
+                        selectedValue = vo,
+                        options = VO_OPTIONS,
+                        onValueChange = { vo = it }
+                    )
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    OutlinedTextField(
+                        value = sortie,
+                        onValueChange = { sortie = it },
+                        label = { Text("Sortie") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
                     OutlinedTextField(
                         value = notice,
                         onValueChange = { notice = it },
@@ -588,7 +641,7 @@ fun AddEditMangaDialog(
     var type by remember { mutableStateOf(manga?.type ?: "") }
     var genre by remember { mutableStateOf(manga?.genre ?: "") }
     var vo by remember { mutableStateOf(manga?.vo ?: "") }
-    var epDeb by remember { mutableStateOf(manga?.ep_deb?.toString() ?: "") }
+    var epDeb by remember { mutableIntStateOf(manga?.ep_deb ?: 0) }
     var nbEpVu by remember { mutableIntStateOf(manga?.nb_ep_vu ?: manga?.ep_act ?: 0) }
     var nbEpTot by remember { mutableIntStateOf(manga?.nb_ep_tot ?: 0) }
     var updated by remember { mutableStateOf(manga?.updated ?: "") }
@@ -596,12 +649,21 @@ fun AddEditMangaDialog(
     var luSuite by remember { mutableStateOf(manga?.lu_suite ?: "") }
     var notice by remember { mutableStateOf(manga?.notice ?: "") }
 
-    Dialog(onDismissRequest = onDismiss) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false
+        )
+    ) {
         Surface(
             shape = RoundedCornerShape(16.dp),
             color = MaterialTheme.colorScheme.surface,
             tonalElevation = 6.dp,
-            modifier = Modifier.padding(16.dp)
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
+                .imePadding()
         ) {
             Column(
                 modifier = Modifier.padding(20.dp)
@@ -646,26 +708,77 @@ fun AddEditMangaDialog(
 
                     Spacer(modifier = Modifier.height(8.dp))
 
-                    Column {
-                        Text("Note : ${note}/20")
+                    Column(
+                        modifier = Modifier.padding(horizontal = 2.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Note",
+                                style = MaterialTheme.typography.titleMedium
+                            )
 
-                        Slider(
-                            value = note,
-                            onValueChange = { note = it },
-                            valueRange = 0f..20f,
-                            steps = 79
-                        )
+                            Spacer(Modifier.weight(1f))
+
+                            Text(
+                                text = "%.2f / 20".format(note),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            IconButton(
+                                onClick = {
+                                    note = (note - 0.25f).coerceAtLeast(0f)
+                                }
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Remove,
+                                    contentDescription = "Diminuer"
+                                )
+                            }
+
+                            Slider(
+                                modifier = Modifier.weight(1f),
+                                value = note,
+                                onValueChange = { note = it },
+                                valueRange = 0f..20f,
+                                steps = 79
+                            )
+
+                            IconButton(
+                                onClick = {
+                                    note = (note + 0.25f).coerceAtMost(20f)
+                                }
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Add,
+                                    contentDescription = "Augmenter"
+                                )
+                            }
+                        }
                     }
 
                     Spacer(modifier = Modifier.height(8.dp))
 
-                    OutlinedTextField(
-                        value = epDeb,
-                        onValueChange = { epDeb = it },
-                        label = { Text("Chapitre / Épisode Début") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        NumberCounter(
+                            label = "Chapitre Début",
+                            value = epDeb,
+                            onValueChange = { epDeb = it },
+                            maxValue = nbEpTot,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
 
                     Spacer(modifier = Modifier.height(8.dp))
 
@@ -691,6 +804,40 @@ fun AddEditMangaDialog(
                             },
                             modifier = Modifier.weight(1f)
                         )
+                    }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    Column {
+                        Text("Statut mise à jour")
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            listOf("PAS SORTI", "EN COURS", "SORTI").forEach { status ->
+                                OutlinedButton(
+                                    onClick = { updated = status },
+                                    modifier = Modifier.weight(1f),
+                                    contentPadding = PaddingValues(
+                                        horizontal = 4.dp,
+                                        vertical = 4.dp
+                                    ),
+                                    colors = ButtonDefaults.outlinedButtonColors(
+                                        containerColor = if (updated == status)
+                                            MaterialTheme.colorScheme.primaryContainer
+                                        else
+                                            Color.Transparent
+                                    )
+                                ) {
+                                    Text(
+                                        status,
+                                        maxLines = 2,
+                                        textAlign = TextAlign.Center
+                                    )
+                                }
+                            }
+                        }
                     }
 
                     Spacer(modifier = Modifier.height(8.dp))
@@ -731,40 +878,6 @@ fun AddEditMangaDialog(
 
                     Spacer(modifier = Modifier.height(8.dp))
 
-                    Column {
-                        Text("Statut mise à jour")
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            listOf("PAS SORTI", "EN COURS", "SORTI").forEach { status ->
-                                OutlinedButton(
-                                    onClick = { updated = status },
-                                    modifier = Modifier.weight(1f),
-                                    contentPadding = PaddingValues(
-                                        horizontal = 4.dp,
-                                        vertical = 4.dp
-                                    ),
-                                    colors = ButtonDefaults.outlinedButtonColors(
-                                        containerColor = if (updated == status)
-                                            MaterialTheme.colorScheme.primaryContainer
-                                        else
-                                            Color.Transparent
-                                    )
-                                ) {
-                                    Text(
-                                        status,
-                                        maxLines = 2,
-                                        textAlign = TextAlign.Center
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
                     OutlinedTextField(
                         value = notice,
                         onValueChange = { notice = it },
@@ -797,8 +910,8 @@ fun AddEditMangaDialog(
                                 updated = updated.sanitizeString(),
                                 etat = null,
                                 nb_vu = null,
-                                ep_deb = epDeb.toIntOrNull()?.takeIf { it > 0 },
-                                ep_act = epDeb.toIntOrNull()?.let { it + nbEpVu } ?: nbEpVu,
+                                ep_deb = epDeb.takeIf { it > 0 },
+                                ep_act = epDeb + nbEpVu,
                                 nb_ep_res = null,
                                 site = site.sanitizeString(),
                                 nb_ep_tot = nbEpTot,
@@ -838,12 +951,21 @@ fun AddEditSerieDialog(
     var studio by remember { mutableStateOf(serie?.studio ?: "") }
     var notice by remember { mutableStateOf(serie?.notice ?: "") }
 
-    Dialog(onDismissRequest = onDismiss) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false
+        )
+    ) {
         Surface(
             shape = RoundedCornerShape(16.dp),
             color = MaterialTheme.colorScheme.surface,
             tonalElevation = 6.dp,
-            modifier = Modifier.padding(16.dp)
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
+                .imePadding()
         ) {
             Column(
                 modifier = Modifier.padding(20.dp)
@@ -879,34 +1001,61 @@ fun AddEditSerieDialog(
 
                     Spacer(modifier = Modifier.height(8.dp))
 
-                    Column {
-                        Text("Note : ${note}/20")
+                    Column(
+                        modifier = Modifier.padding(horizontal = 2.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Note",
+                                style = MaterialTheme.typography.titleMedium
+                            )
 
-                        Slider(
-                            value = note,
-                            onValueChange = { note = it },
-                            valueRange = 0f..20f,
-                            steps = 79
-                        )
+                            Spacer(Modifier.weight(1f))
+
+                            Text(
+                                text = "%.2f / 20".format(note),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            IconButton(
+                                onClick = {
+                                    note = (note - 0.25f).coerceAtLeast(0f)
+                                }
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Remove,
+                                    contentDescription = "Diminuer"
+                                )
+                            }
+
+                            Slider(
+                                modifier = Modifier.weight(1f),
+                                value = note,
+                                onValueChange = { note = it },
+                                valueRange = 0f..20f,
+                                steps = 79
+                            )
+
+                            IconButton(
+                                onClick = {
+                                    note = (note + 0.25f).coerceAtMost(20f)
+                                }
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Add,
+                                    contentDescription = "Augmenter"
+                                )
+                            }
+                        }
                     }
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    OutlinedTextField(
-                        value = sortie,
-                        onValueChange = { sortie = it },
-                        label = { Text("Date de sortie") },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    NumberCounter(
-                        label = "Priorité",
-                        value = priorite,
-                        onValueChange = { priorite = it },
-                        modifier = Modifier.fillMaxWidth()
-                    )
 
                     Spacer(modifier = Modifier.height(8.dp))
 
@@ -933,34 +1082,6 @@ fun AddEditSerieDialog(
                             modifier = Modifier.weight(1f)
                         )
                     }
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    DropdownMenuField(
-                        label = "Type",
-                        selectedValue = type,
-                        options = TYPE_OPTIONS,
-                        onValueChange = { type = it }
-                    )
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    DropdownMenuField(
-                        label = "Genre",
-                        selectedValue = genre,
-                        options = GENRE_OPTIONS,
-                        onValueChange = { genre = it }
-                    )
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    DropdownMenuField(
-                        label = "VO / Langue",
-                        selectedValue = vo,
-                        options = VO_OPTIONS,
-                        onValueChange = { vo = it }
-                    )
-
                     Spacer(modifier = Modifier.height(8.dp))
 
                     Column {
@@ -994,6 +1115,33 @@ fun AddEditSerieDialog(
                             }
                         }
                     }
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    DropdownMenuField(
+                        label = "Type",
+                        selectedValue = type,
+                        options = TYPE_OPTIONS,
+                        onValueChange = { type = it }
+                    )
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    DropdownMenuField(
+                        label = "Genre",
+                        selectedValue = genre,
+                        options = GENRE_OPTIONS,
+                        onValueChange = { genre = it }
+                    )
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    DropdownMenuField(
+                        label = "VO / Langue",
+                        selectedValue = vo,
+                        options = VO_OPTIONS,
+                        onValueChange = { vo = it }
+                    )
+
 
                     Spacer(modifier = Modifier.height(8.dp))
 
@@ -1001,6 +1149,24 @@ fun AddEditSerieDialog(
                         value = studio,
                         onValueChange = { studio = it },
                         label = { Text("Studio") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    OutlinedTextField(
+                        value = sortie,
+                        onValueChange = { sortie = it },
+                        label = { Text("Date de sortie") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    NumberCounter(
+                        label = "Priorité",
+                        value = priorite,
+                        onValueChange = { priorite = it },
                         modifier = Modifier.fillMaxWidth()
                     )
 
@@ -1075,12 +1241,21 @@ fun AddEditRomanDialog(
     var possede by remember { mutableStateOf(roman?.possede ?: "") }
     var notice by remember { mutableStateOf(roman?.notice ?: "") }
 
-    Dialog(onDismissRequest = onDismiss) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false
+        )
+    ) {
         Surface(
             shape = RoundedCornerShape(16.dp),
             color = MaterialTheme.colorScheme.surface,
             tonalElevation = 6.dp,
-            modifier = Modifier.padding(16.dp)
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
+                .imePadding()
         ) {
             Column(
                 modifier = Modifier.padding(20.dp)
@@ -1125,15 +1300,60 @@ fun AddEditRomanDialog(
 
                     Spacer(modifier = Modifier.height(8.dp))
 
-                    Column {
-                        Text("Note : ${note}/20")
+                    Column(
+                        modifier = Modifier.padding(horizontal = 2.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Note",
+                                style = MaterialTheme.typography.titleMedium
+                            )
 
-                        Slider(
-                            value = note,
-                            onValueChange = { note = it },
-                            valueRange = 0f..20f,
-                            steps = 79
-                        )
+                            Spacer(Modifier.weight(1f))
+
+                            Text(
+                                text = "%.2f / 20".format(note),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            IconButton(
+                                onClick = {
+                                    note = (note - 0.25f).coerceAtLeast(0f)
+                                }
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Remove,
+                                    contentDescription = "Diminuer"
+                                )
+                            }
+
+                            Slider(
+                                modifier = Modifier.weight(1f),
+                                value = note,
+                                onValueChange = { note = it },
+                                valueRange = 0f..20f,
+                                steps = 79
+                            )
+
+                            IconButton(
+                                onClick = {
+                                    note = (note + 0.25f).coerceAtMost(20f)
+                                }
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Add,
+                                    contentDescription = "Augmenter"
+                                )
+                            }
+                        }
                     }
 
                     Spacer(modifier = Modifier.height(8.dp))
@@ -1161,24 +1381,6 @@ fun AddEditRomanDialog(
                             modifier = Modifier.weight(1f)
                         )
                     }
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    DropdownMenuField(
-                        label = "Type",
-                        selectedValue = type,
-                        options = TYPE_OPTIONS,
-                        onValueChange = { type = it }
-                    )
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    DropdownMenuField(
-                        label = "Genre",
-                        selectedValue = genre,
-                        options = GENRE_OPTIONS,
-                        onValueChange = { genre = it }
-                    )
 
                     Spacer(modifier = Modifier.height(8.dp))
 
@@ -1249,6 +1451,24 @@ fun AddEditRomanDialog(
 
                     Spacer(modifier = Modifier.height(8.dp))
 
+                    DropdownMenuField(
+                        label = "Type",
+                        selectedValue = type,
+                        options = TYPE_OPTIONS,
+                        onValueChange = { type = it }
+                    )
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    DropdownMenuField(
+                        label = "Genre",
+                        selectedValue = genre,
+                        options = GENRE_OPTIONS,
+                        onValueChange = { genre = it }
+                    )
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
                     OutlinedTextField(
                         value = notice,
                         onValueChange = { notice = it },
@@ -1315,12 +1535,21 @@ fun AddEditWebtoonDialog(
     var updated by remember { mutableStateOf(webtoon?.updated ?: "") }
     var notice by remember { mutableStateOf(webtoon?.notice ?: "") }
 
-    Dialog(onDismissRequest = onDismiss) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false
+        )
+    ) {
         Surface(
             shape = RoundedCornerShape(16.dp),
             color = MaterialTheme.colorScheme.surface,
             tonalElevation = 6.dp,
-            modifier = Modifier.padding(16.dp)
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
+                .imePadding()
         ) {
             Column(
                 modifier = Modifier.padding(20.dp)
@@ -1365,16 +1594,62 @@ fun AddEditWebtoonDialog(
 
                     Spacer(modifier = Modifier.height(8.dp))
 
-                    Column {
-                        Text("Note : ${note}/20")
+                    Column(
+                        modifier = Modifier.padding(horizontal = 2.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Note",
+                                style = MaterialTheme.typography.titleMedium
+                            )
 
-                        Slider(
-                            value = note,
-                            onValueChange = { note = it },
-                            valueRange = 0f..20f,
-                            steps = 79
-                        )
+                            Spacer(Modifier.weight(1f))
+
+                            Text(
+                                text = "%.2f / 20".format(note),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            IconButton(
+                                onClick = {
+                                    note = (note - 0.25f).coerceAtLeast(0f)
+                                }
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Remove,
+                                    contentDescription = "Diminuer"
+                                )
+                            }
+
+                            Slider(
+                                modifier = Modifier.weight(1f),
+                                value = note,
+                                onValueChange = { note = it },
+                                valueRange = 0f..20f,
+                                steps = 79
+                            )
+
+                            IconButton(
+                                onClick = {
+                                    note = (note + 0.25f).coerceAtMost(20f)
+                                }
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Add,
+                                    contentDescription = "Augmenter"
+                                )
+                            }
+                        }
                     }
+
 
                     Spacer(modifier = Modifier.height(8.dp))
 
@@ -1401,24 +1676,6 @@ fun AddEditWebtoonDialog(
                             modifier = Modifier.weight(1f)
                         )
                     }
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    DropdownMenuField(
-                        label = "Type",
-                        selectedValue = type,
-                        options = TYPE_OPTIONS,
-                        onValueChange = { type = it }
-                    )
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    DropdownMenuField(
-                        label = "Genre",
-                        selectedValue = genre,
-                        options = GENRE_OPTIONS,
-                        onValueChange = { genre = it }
-                    )
 
                     Spacer(modifier = Modifier.height(8.dp))
 
@@ -1453,6 +1710,24 @@ fun AddEditWebtoonDialog(
                             }
                         }
                     }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    DropdownMenuField(
+                        label = "Type",
+                        selectedValue = type,
+                        options = TYPE_OPTIONS,
+                        onValueChange = { type = it }
+                    )
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    DropdownMenuField(
+                        label = "Genre",
+                        selectedValue = genre,
+                        options = GENRE_OPTIONS,
+                        onValueChange = { genre = it }
+                    )
 
                     Spacer(modifier = Modifier.height(8.dp))
 
@@ -1521,12 +1796,21 @@ fun AddEditWattpadDialog(
     var updated by remember { mutableStateOf(wattpad?.updated ?: "") }
     var notice by remember { mutableStateOf(wattpad?.notice ?: "") }
 
-    Dialog(onDismissRequest = onDismiss) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false
+        )
+    ) {
         Surface(
             shape = RoundedCornerShape(16.dp),
             color = MaterialTheme.colorScheme.surface,
             tonalElevation = 6.dp,
-            modifier = Modifier.padding(16.dp)
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
+                .imePadding()
         ) {
             Column(
                 modifier = Modifier.padding(20.dp)
@@ -1571,16 +1855,62 @@ fun AddEditWattpadDialog(
 
                     Spacer(modifier = Modifier.height(8.dp))
 
-                    Column {
-                        Text("Note : ${note}/20")
+                    Column(
+                        modifier = Modifier.padding(horizontal = 2.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Note",
+                                style = MaterialTheme.typography.titleMedium
+                            )
 
-                        Slider(
-                            value = note,
-                            onValueChange = { note = it },
-                            valueRange = 0f..20f,
-                            steps = 79
-                        )
+                            Spacer(Modifier.weight(1f))
+
+                            Text(
+                                text = "%.2f / 20".format(note),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            IconButton(
+                                onClick = {
+                                    note = (note - 0.25f).coerceAtLeast(0f)
+                                }
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Remove,
+                                    contentDescription = "Diminuer"
+                                )
+                            }
+
+                            Slider(
+                                modifier = Modifier.weight(1f),
+                                value = note,
+                                onValueChange = { note = it },
+                                valueRange = 0f..20f,
+                                steps = 79
+                            )
+
+                            IconButton(
+                                onClick = {
+                                    note = (note + 0.25f).coerceAtMost(20f)
+                                }
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Add,
+                                    contentDescription = "Augmenter"
+                                )
+                            }
+                        }
                     }
+
 
                     Spacer(modifier = Modifier.height(8.dp))
 
@@ -1607,24 +1937,6 @@ fun AddEditWattpadDialog(
                             modifier = Modifier.weight(1f)
                         )
                     }
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    DropdownMenuField(
-                        label = "Type",
-                        selectedValue = type,
-                        options = TYPE_OPTIONS,
-                        onValueChange = { type = it }
-                    )
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    DropdownMenuField(
-                        label = "Genre",
-                        selectedValue = genre,
-                        options = GENRE_OPTIONS,
-                        onValueChange = { genre = it }
-                    )
 
                     Spacer(modifier = Modifier.height(8.dp))
 
@@ -1659,6 +1971,24 @@ fun AddEditWattpadDialog(
                             }
                         }
                     }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    DropdownMenuField(
+                        label = "Type",
+                        selectedValue = type,
+                        options = TYPE_OPTIONS,
+                        onValueChange = { type = it }
+                    )
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    DropdownMenuField(
+                        label = "Genre",
+                        selectedValue = genre,
+                        options = GENRE_OPTIONS,
+                        onValueChange = { genre = it }
+                    )
 
                     Spacer(modifier = Modifier.height(8.dp))
 

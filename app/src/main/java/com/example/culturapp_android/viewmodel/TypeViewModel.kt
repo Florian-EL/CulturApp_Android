@@ -121,7 +121,9 @@ class TypeViewModel(
     private var copyImagesJob: kotlinx.coroutines.Job? = null
 
     init {
-        refresh()
+        viewModelScope.launch {
+            fetchAllLocalData()
+        }
     }
 
     fun refresh() {
@@ -137,10 +139,10 @@ class TypeViewModel(
                         loadDatabaseFromFolderInternal(Uri.parse(savedUriStr))
                     } catch (e: Exception) {
                         Log.e("TypeViewModel", "Error loading database from saved folder", e)
-                        loadAllData()
+                        fetchAllLocalData()
                     }
                 } else {
-                    loadAllData()
+                    fetchAllLocalData()
                 }
             } finally {
                 isLoading = false
@@ -148,18 +150,7 @@ class TypeViewModel(
         }
     }
 
-    fun showError(message: String) {
-        setStatus(message, true)
-    }
-
-    fun loadAll() {
-        viewModelScope.launch {
-            loadAllData()
-        }
-    }
-
-    private suspend fun loadAllData() {
-        isLoading = true
+    private suspend fun fetchAllLocalData() {
         try {
             val f = withContext(Dispatchers.IO) { libraryRepository.getFilm() }
             val s = withContext(Dispatchers.IO) { libraryRepository.getSerie() }
@@ -186,10 +177,6 @@ class TypeViewModel(
             Log.e("TypeViewModel", "Error loading data from repository", e)
             withContext(Dispatchers.Main) {
                 setStatus("Erreur de lecture de la base : ${e.message}", true)
-            }
-        } finally {
-            withContext(Dispatchers.Main) {
-                isLoading = false
             }
         }
     }
@@ -701,44 +688,7 @@ class TypeViewModel(
         }
     }
 
-    private suspend fun clearDatabaseCache(context: Context) {
-        withContext(Dispatchers.Main) {
-            try {
-                database.close()
-            } catch (e: Exception) {
-                Log.w("TypeViewModel", "Error closing database", e)
-            }
-            films = emptyList()
-            series = emptyList()
-            romans = emptyList()
-            mangas = emptyList()
-            webtoon = emptyList()
-            wattpad = emptyList()
-        }
 
-        withContext(Dispatchers.IO) {
-            val destFile = context.getDatabasePath("library.db")
-            if (destFile.parentFile?.exists() == true) {
-                destFile.parentFile?.listFiles()?.forEach { file ->
-                    val name = file.name
-                    if (name.startsWith("library.db") &&
-                        !name.endsWith(".jpg", ignoreCase = true) &&
-                        !name.endsWith(".png", ignoreCase = true) &&
-                        !name.endsWith(".jpeg", ignoreCase = true) &&
-                        !name.endsWith(".webp", ignoreCase = true)
-                    ) {
-                        try {
-                            file.delete()
-                        } catch (e: Exception) {
-                            Log.w("TypeViewModel", "Could not delete database file $name", e)
-                        }
-                    }
-                }
-            }
-            val stagedDb = File(context.cacheDir, "library-import.db")
-            stagedDb.delete()
-        }
-    }
 
     private fun startBackgroundImagesCopy(context: Context, folderUri: Uri, physicalDir: File?) {
         copyImagesJob?.cancel()
@@ -889,13 +839,13 @@ class TypeViewModel(
                 Log.w("TypeViewModel", "Could not refresh persistable URI permission for import", e)
             }
 
-            // First, purge and clear all database cache completely before loading
-            clearDatabaseCache(context)
-
             val destFile = context.getDatabasePath("library.db")
             destFile.parentFile?.mkdirs()
 
             val stagedDb = File(context.cacheDir, "library-import.db")
+            if (stagedDb.exists()) {
+                stagedDb.delete()
+            }
 
             // 1. Try direct physical file listing first if folder resolves to a physical directory (bypasses SAF caching)
             val physicalDir = getPhysicalFileFromUri(context, folderUri)
@@ -972,6 +922,14 @@ class TypeViewModel(
                 throw IllegalStateException("Le fichier de base de données importé est vide")
             }
 
+            withContext(Dispatchers.Main) {
+                try {
+                    database.close()
+                } catch (e: Exception) {
+                    Log.w("TypeViewModel", "Error closing old database", e)
+                }
+            }
+
             stagedDb.copyTo(destFile, overwrite = true)
 
             FileOutputStream(destFile, true).use { fos ->
@@ -989,7 +947,7 @@ class TypeViewModel(
             prefs.edit().putString("saved_db_folder_uri", folderUri.toString()).apply()
 
             // Instantly load the new database data into UI!
-            loadAllData()
+            fetchAllLocalData()
 
             // Copy missing images asynchronously in background without blocking initial DB load
             destFile.parentFile?.let {

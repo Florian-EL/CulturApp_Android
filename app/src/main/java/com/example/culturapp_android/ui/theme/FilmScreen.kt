@@ -194,20 +194,16 @@ fun FilmScreen(
     selectedFilm?.let { filmItem ->
         val coverFile = getCoverImageFile(context, filmItem.id, filmItem.titre, "film")
         val details = listOf(
-            "Titre" to filmItem.titre,
-            "Note" to (filmItem.note?.takeIf { it > 0 }?.let { "$it/20" }),
             "Type" to filmItem.type,
             "Genre" to filmItem.genre,
             "VO" to filmItem.vo,
             "Cinéma" to filmItem.cinema,
             "État" to filmItem.etat,
-            "Année vu" to filmItem.annee_vu?.takeIf { it.isNotBlank() },
-            "Nb vu" to filmItem.nb_vu?.takeIf { it > 0 }?.toString(),
-            "Sortie" to filmItem.sortie,
-            "Épisodes vus" to filmItem.nb_ep_vu?.toString(),
-            "Épisodes restants" to filmItem.nb_ep_res?.toString(),
-            "Total épisodes" to filmItem.nb_ep_tot?.toString(),
             "Mis à jour" to filmItem.updated,
+            "Note" to (filmItem.note?.takeIf { it > 0 }?.let { "$it/20" }),
+            "Année Visionné" to filmItem.annee_vu?.takeIf { it.isNotBlank() },
+            "Films" to "${filmItem.nb_ep_vu}/${filmItem.nb_ep_tot}",
+            "Sortie" to filmItem.sortie,
             "Notice" to filmItem.notice
         )
         DetailDialog(

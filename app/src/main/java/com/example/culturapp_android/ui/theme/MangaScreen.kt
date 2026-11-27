@@ -193,20 +193,17 @@ fun MangaScreen(
     selectedManga?.let { mangaItem ->
         val coverFile = getCoverImageFile(context, mangaItem.id, mangaItem.titre, "manga")
         val details = listOf(
-            "Titre" to mangaItem.titre,
-            "Note" to (mangaItem.note?.takeIf { it > 0 }?.let { "$it/20" }),
+            "Auteur" to mangaItem.auteur,
             "Type" to mangaItem.type,
             "Genre" to mangaItem.genre,
-            "Auteur" to mangaItem.auteur,
             "État" to mangaItem.etat,
-            "Lu Suite" to mangaItem.lu_suite,
-            "Nb vu" to mangaItem.nb_vu?.takeIf { it > 0 }?.toString(),
-            "Site" to mangaItem.site,
-            "Épisodes début" to mangaItem.ep_deb?.toString(),
-            "Épisodes actuel" to mangaItem.ep_act?.toString(),
-            "Épisodes restants" to mangaItem.nb_ep_res?.toString(),
-            "Total épisodes" to mangaItem.nb_ep_tot?.toString(),
             "Mis à jour" to mangaItem.updated,
+            "Nombre Lecture" to mangaItem.nb_vu?.takeIf { it > 0 }?.toString(),
+            "Note" to (mangaItem.note?.takeIf { it > 0 }?.let { "$it/20" }),
+            "Épisodes" to "${mangaItem.ep_act}/${mangaItem.nb_ep_tot}",
+            "Suite d'un autre format" to mangaItem.lu_suite,
+            "Épisodes début" to mangaItem.ep_deb?.toString(),
+            "Site" to mangaItem.site,
             "Notice" to mangaItem.notice
         )
         DetailDialog(

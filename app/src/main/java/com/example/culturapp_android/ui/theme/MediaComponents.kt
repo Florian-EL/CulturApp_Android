@@ -407,7 +407,7 @@ fun DetailDialog(
                     Text(
                         text = title,
                         style = MaterialTheme.typography.titleLarge,
-                        maxLines = 1,
+                        maxLines = 3,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
                     )
@@ -492,15 +492,18 @@ fun DetailDialog(
                     }
                 }
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    if (onDelete != null) {
+                        androidx.compose.material3.TextButton(onClick = onDelete) {
+                            Text("Supprimer", color = MaterialTheme.colorScheme.error)
+                        }
+                    }
                     if (onEdit != null) {
                         androidx.compose.material3.TextButton(onClick = onEdit) {
                             Text("Éditer")
                         }
                     }
-                    if (onDelete != null) {
-                        androidx.compose.material3.TextButton(onClick = onDelete) {
-                            Text("Supprimer", color = MaterialTheme.colorScheme.error)
-                        }
+                    androidx.compose.material3.TextButton(onClick = onDismiss) {
+                        Text("Fermer")
                     }
                 }
 

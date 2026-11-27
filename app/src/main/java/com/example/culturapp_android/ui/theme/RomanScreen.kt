@@ -193,18 +193,15 @@ fun RomanScreen(
     selectedRoman?.let { romanItem ->
         val coverFile = getCoverImageFile(context, romanItem.id, romanItem.titre, "roman")
         val details = listOf(
-            "Titre" to romanItem.titre,
-            "Note" to (romanItem.note?.takeIf { it > 0 }?.let { "$it/20" }),
+            "Auteur" to romanItem.auteur,
             "Type" to romanItem.type,
             "Genre" to romanItem.genre,
-            "Auteur" to romanItem.auteur,
             "État" to romanItem.etat,
-            "Possédé" to romanItem.possede,
-            "Nb vu" to romanItem.nb_vu?.takeIf { it > 0 }?.toString(),
-            "Épisodes vus" to romanItem.nb_ep_vu?.toString(),
-            "Épisodes restants" to romanItem.nb_ep_res?.toString(),
-            "Total épisodes" to romanItem.nb_ep_tot?.toString(),
             "Mis à jour" to romanItem.updated,
+            "Possédé" to romanItem.possede,
+            "Note" to (romanItem.note?.takeIf { it > 0 }?.let { "$it/20" }),
+            "Nombre Lecture" to romanItem.nb_vu?.takeIf { it > 0 }?.toString(),
+            "Livres" to "${romanItem.nb_ep_vu}/${romanItem.nb_ep_tot}",
             "Notice" to romanItem.notice
         )
         DetailDialog(

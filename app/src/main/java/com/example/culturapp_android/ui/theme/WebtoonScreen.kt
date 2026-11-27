@@ -193,16 +193,14 @@ fun WebtoonScreen(
     selectedWebtoon?.let { webtoonItem ->
         val coverFile = getCoverImageFile(context, webtoonItem.id, webtoonItem.titre, "webtoon")
         val details = listOf(
-            "Titre" to webtoonItem.titre,
-            "Note" to (webtoonItem.note?.takeIf { it > 0 }?.let { "$it/20" }),
+            "Auteur" to webtoonItem.auteur,
             "Type" to webtoonItem.type,
             "Genre" to webtoonItem.genre,
-            "Auteur" to webtoonItem.auteur,
             "État" to webtoonItem.etat,
-            "Nb vu" to webtoonItem.nb_vu?.takeIf { it > 0 }?.toString(),
-            "Épisodes restants" to webtoonItem.nb_ep_res?.toString(),
-            "Total épisodes" to webtoonItem.nb_ep_tot?.toString(),
             "Mis à jour" to webtoonItem.updated,
+            "Note" to (webtoonItem.note?.takeIf { it > 0 }?.let { "$it/20" }),
+            "Nombre Lecture" to webtoonItem.nb_vu?.takeIf { it > 0 }?.toString(),
+            "Épisodes" to "${webtoonItem.nb_ep_vu}/${webtoonItem.nb_ep_tot}",
             "Notice" to webtoonItem.notice
         )
         DetailDialog(

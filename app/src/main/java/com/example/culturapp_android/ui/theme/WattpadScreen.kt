@@ -193,16 +193,14 @@ fun WattpadScreen(
     selectedWattpad?.let { wattpadItem ->
         val coverFile = getCoverImageFile(context, wattpadItem.id, wattpadItem.titre, "wattpad")
         val details = listOf(
-            "Titre" to wattpadItem.titre,
-            "Note" to (wattpadItem.note?.takeIf { it > 0 }?.let { "$it/20" }),
+            "Auteur" to wattpadItem.auteur,
             "Type" to wattpadItem.type,
             "Genre" to wattpadItem.genre,
-            "Auteur" to wattpadItem.auteur,
             "État" to wattpadItem.etat,
-            "Nb vu" to wattpadItem.nb_vu?.takeIf { it > 0 }?.toString(),
-            "Épisodes restants" to wattpadItem.nb_ep_res?.toString(),
-            "Total épisodes" to wattpadItem.nb_ep_tot?.toString(),
             "Mis à jour" to wattpadItem.updated,
+            "Note" to (wattpadItem.note?.takeIf { it > 0 }?.let { "$it/20" }),
+            "Nombre Lecture" to wattpadItem.nb_vu?.takeIf { it > 0 }?.toString(),
+            "Épisodes" to "${wattpadItem.nb_ep_vu}/${wattpadItem.nb_ep_tot}",
             "Notice" to wattpadItem.notice
         )
         DetailDialog(

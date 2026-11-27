@@ -194,20 +194,17 @@ fun SerieScreen(
     selectedSerie?.let { serieItem ->
         val coverFile = getCoverImageFile(context, serieItem.id, serieItem.titre, "serie")
         val details = listOf(
-            "Titre" to serieItem.titre,
-            "Note" to (serieItem.note?.takeIf { it > 0 }?.let { "$it/20" }),
+            "Studio" to serieItem.studio,
             "Type" to serieItem.type,
             "Genre" to serieItem.genre,
             "VO" to serieItem.vo,
-            "Studio" to serieItem.studio,
             "État" to serieItem.etat,
-            "Sortie" to serieItem.sortie,
-            "Nb vu" to serieItem.nb_vu?.takeIf { it > 0 }?.toString(),
-            "Épisodes vus" to serieItem.nb_ep_vu?.toString(),
-            "Épisodes restants" to serieItem.nb_ep_res?.toString(),
-            "Total épisodes" to serieItem.nb_ep_tot?.toString(),
-            "Priorité" to serieItem.priorite?.takeIf { it > 0 }?.toString(),
             "Mis à jour" to serieItem.updated,
+            "Sortie" to serieItem.sortie,
+            "Note" to (serieItem.note?.takeIf { it > 0 }?.let { "$it/20" }),
+            "Nombre Visionnage" to serieItem.nb_vu?.takeIf { it > 0 }?.toString(),
+            "Épisodes" to "${serieItem.nb_ep_vu}/${serieItem.nb_ep_tot}",
+            "Priorité" to serieItem.priorite?.takeIf { it > 0 }?.toString(),
             "Notice" to serieItem.notice
         )
         DetailDialog(

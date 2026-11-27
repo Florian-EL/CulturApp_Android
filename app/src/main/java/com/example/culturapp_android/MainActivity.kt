@@ -301,6 +301,7 @@ class MainActivity : ComponentActivity() {
                                 imagesVersion = viewModel.imagesVersion,
                                 onNavigateToScreen = { screen -> currentScreen = screen }
                             )
+
                             AppScreen.FILMS -> FilmScreen(
                                 film = viewModel.films,
                                 imagesVersion = viewModel.imagesVersion,
