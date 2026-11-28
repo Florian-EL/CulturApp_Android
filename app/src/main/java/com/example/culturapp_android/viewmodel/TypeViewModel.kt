@@ -358,7 +358,7 @@ class TypeViewModel(
             try {
                 libraryRepository.saveFilm(film)
                 exportDatabaseToSavedFolder()
-                loadFilm()
+                fetchAllLocalData()
             } catch (e: Exception) {
                 Log.e("TypeViewModel", "Error saving film", e)
                 withContext(Dispatchers.Main) {
@@ -418,7 +418,7 @@ class TypeViewModel(
             try {
                 libraryRepository.saveSerie(serie)
                 exportDatabaseToSavedFolder()
-                loadSerie()
+                fetchAllLocalData()
             } catch (e: Exception) {
                 Log.e("TypeViewModel", "Error saving serie", e)
                 withContext(Dispatchers.Main) {
@@ -448,7 +448,7 @@ class TypeViewModel(
             try {
                 libraryRepository.saveRoman(roman)
                 exportDatabaseToSavedFolder()
-                loadRoman()
+                fetchAllLocalData()
             } catch (e: Exception) {
                 Log.e("TypeViewModel", "Error saving roman", e)
                 withContext(Dispatchers.Main) {
@@ -478,7 +478,7 @@ class TypeViewModel(
             try {
                 libraryRepository.saveManga(manga)
                 exportDatabaseToSavedFolder()
-                loadManga()
+                fetchAllLocalData()
             } catch (e: Exception) {
                 Log.e("TypeViewModel", "Error saving manga", e)
                 withContext(Dispatchers.Main) {
@@ -508,7 +508,7 @@ class TypeViewModel(
             try {
                 libraryRepository.saveWebtoon(webtoon)
                 exportDatabaseToSavedFolder()
-                loadWebtoon()
+                fetchAllLocalData()
             } catch (e: Exception) {
                 Log.e("TypeViewModel", "Error saving webtoon", e)
                 withContext(Dispatchers.Main) {
@@ -538,7 +538,7 @@ class TypeViewModel(
             try {
                 libraryRepository.saveWattpad(wattpad)
                 exportDatabaseToSavedFolder()
-                loadWattpad()
+                fetchAllLocalData()
             } catch (e: Exception) {
                 Log.e("TypeViewModel", "Error saving wattpad", e)
                 withContext(Dispatchers.Main) {

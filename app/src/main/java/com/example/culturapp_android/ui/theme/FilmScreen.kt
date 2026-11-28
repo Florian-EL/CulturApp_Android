@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -15,15 +16,20 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -33,7 +39,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import com.example.culturapp_android.data.Film
 
 enum class FilmSortOption(val label: String) {
@@ -54,6 +62,7 @@ fun FilmScreen(
     var selectedFilm by remember { mutableStateOf<Film?>(null) }
     var editingFilm by remember { mutableStateOf<Film?>(null) }
     var showAddDialog by remember { mutableStateOf(false) }
+    var selectedGroupTitle by remember { mutableStateOf<String?>(null) }
     var sortOption by remember { mutableStateOf(FilmSortOption.INIT) }
     var menuExpanded by remember { mutableStateOf(false) }
     val context = LocalContext.current
@@ -122,6 +131,11 @@ fun FilmScreen(
                 modifier = Modifier.height(16.dp)
             )
 
+            val groupedFilms = remember(sortedUsers) {
+                sortedUsers.groupBy {
+                    it.titre_principal?.takeIf { t -> t.isNotBlank() } ?: it.titre ?: "Sans titre"
+                }
+            }
             LazyVerticalGrid(
                 columns = GridCells.Fixed(4),
                 modifier = Modifier
@@ -131,25 +145,48 @@ fun FilmScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(sortedUsers) { filmItem ->
-                    val coverFile = remember(
-                        filmItem.id,
-                        filmItem.titre,
-                        filmItem.titre_principal,
-                        filmItem.titre_secondaire,
-                        imagesVersion
-                    ) {
-                        getCoverImageFile(context, filmItem.id, filmItem.titre, "film")
+                groupedFilms.entries.forEach { (principalTitle, groupList) ->
+                    if (shouldGroup(groupList)) {
+                        item(key = "group_$principalTitle") {
+                            val prioritized =
+                                remember(groupList) { getPrioritizedGroupList(groupList) }
+                            val coverFiles = prioritized.map { item ->
+                                getCoverImageFile(context, item.id, item.titre, "film")
+                            }
+                            val avgNote =
+                                groupList.mapNotNull { it.note }.takeIf { it.isNotEmpty() }
+                                    ?.average()?.toFloat()
+
+                            GroupedMediaCard(
+                                title = principalTitle,
+                                itemsCount = groupList.size,
+                                coverFiles = coverFiles,
+                                note = avgNote,
+                                onClick = { selectedGroupTitle = principalTitle }
+                            )
+                        }
+                    } else {
+                        items(groupList, key = { it.id ?: it.hashCode() }) { filmItem ->
+                            val coverFile = remember(
+                                filmItem.id,
+                                filmItem.titre,
+                                filmItem.titre_principal,
+                                filmItem.titre_secondaire,
+                                imagesVersion
+                            ) {
+                                getCoverImageFile(context, filmItem.id, filmItem.titre, "film")
+                            }
+                            MediaCard(
+                                title = filmItem.titre_principal,
+                                secondtitre = filmItem.titre_secondaire,
+                                note = filmItem.note,
+                                nbEpVu = filmItem.nb_ep_vu,
+                                nbEpTot = filmItem.nb_ep_tot,
+                                coverFile = coverFile,
+                                onClick = { selectedFilm = filmItem }
+                            )
+                        }
                     }
-                    MediaCard(
-                        title = filmItem.titre_principal,
-                        secondtitre = filmItem.titre_secondaire,
-                        note = filmItem.note,
-                        nbEpVu = filmItem.nb_ep_vu,
-                        nbEpTot = filmItem.nb_ep_tot,
-                        coverFile = coverFile,
-                        onClick = { selectedFilm = filmItem }
-                    )
                 }
             }
         }
@@ -188,6 +225,130 @@ fun FilmScreen(
                     selectedFilm = null
                 }
             )
+        }
+    }
+
+    selectedGroupTitle?.let { groupTitle ->
+        val rawGroupList = sortedUsers.filter {
+            (it.titre_principal?.takeIf { t -> t.isNotBlank() } ?: it.titre
+            ?: "Sans titre") == groupTitle
+        }
+        var dialogSortOption by remember(groupTitle) { mutableStateOf(FilmSortOption.INIT) }
+        var dialogMenuExpanded by remember { mutableStateOf(false) }
+
+        val sortedGroupList = remember(rawGroupList, dialogSortOption) {
+            when (dialogSortOption) {
+                FilmSortOption.INIT -> rawGroupList.sortedWith(
+                    compareBy<Film> { it.etat ?: "" }.thenBy { it.updated }
+                        .thenBy { it.titre })
+
+                FilmSortOption.TITLE_ASC -> rawGroupList.sortedBy {
+                    it.titre ?: it.titre_secondaire ?: ""
+                }
+
+                FilmSortOption.TITLE_DESC -> rawGroupList.sortedByDescending {
+                    it.titre ?: it.titre_secondaire ?: ""
+                }
+
+                FilmSortOption.NOTE_DESC -> rawGroupList.sortedByDescending { it.note ?: 0f }
+                FilmSortOption.NOTE_ASC -> rawGroupList.sortedBy { it.note ?: 0f }
+            }
+        }
+
+        Dialog(onDismissRequest = { selectedGroupTitle = null }) {
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .fillMaxHeight(0.9f)
+                    .padding(8.dp),
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.surface
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(16.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = groupTitle,
+                            style = MaterialTheme.typography.titleLarge,
+                            maxLines = 3,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+
+                        IconButton(onClick = { selectedGroupTitle = null }) {
+                            Icon(imageVector = Icons.Default.Close, contentDescription = "Fermer")
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box {
+                            OutlinedButton(onClick = { dialogMenuExpanded = true }) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.Sort,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(text = "Trier")
+                            }
+
+                            DropdownMenu(
+                                expanded = dialogMenuExpanded,
+                                onDismissRequest = { dialogMenuExpanded = false }
+                            ) {
+                                FilmSortOption.entries.forEach { option ->
+                                    DropdownMenuItem(
+                                        text = { Text(option.label) },
+                                        onClick = {
+                                            dialogSortOption = option
+                                            dialogMenuExpanded = false
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+                    HorizontalDivider()
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    LazyVerticalGrid(
+                        columns = GridCells.Fixed(3),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+                        contentPadding = PaddingValues(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        items(sortedGroupList) { filmItem ->
+                            val coverFile =
+                                getCoverImageFile(context, filmItem.id, filmItem.titre, "film")
+                            MediaCard(
+                                title = filmItem.titre_principal,
+                                secondtitre = filmItem.titre_secondaire,
+                                note = filmItem.note,
+                                nbEpVu = filmItem.nb_ep_vu,
+                                nbEpTot = filmItem.nb_ep_tot,
+                                coverFile = coverFile,
+                                onClick = { selectedFilm = filmItem }
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 

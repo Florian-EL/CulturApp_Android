@@ -511,3 +511,256 @@ fun DetailDialog(
         }
     }
 }
+
+@Composable
+fun GroupedMediaCard(
+    title: String?,
+    itemsCount: Int,
+    coverFiles: List<File?>,
+    note: Float?,
+    onClick: () -> Unit
+) {
+    val context = LocalContext.current
+    val validCovers = coverFiles.filter { it != null && it.exists() }
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Column(
+            modifier = Modifier.padding(6.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(120.dp)
+                    .clip(RoundedCornerShape(4.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                contentAlignment = Alignment.Center
+            ) {
+                if (coverFiles.size >= 4 && validCovers.isNotEmpty()) {
+                    val first4 = coverFiles.take(4)
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        Row(modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f)) {
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                                    .padding(0.5.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                val file = first4.getOrNull(0)
+                                if (file != null && file.exists()) {
+                                    AsyncImage(
+                                        model = ImageRequest.Builder(context).data(file)
+                                            .crossfade(true).build(),
+                                        contentDescription = null,
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier.fillMaxSize()
+                                    )
+                                }
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                                    .padding(0.5.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                val file = first4.getOrNull(1)
+                                if (file != null && file.exists()) {
+                                    AsyncImage(
+                                        model = ImageRequest.Builder(context).data(file)
+                                            .crossfade(true).build(),
+                                        contentDescription = null,
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier.fillMaxSize()
+                                    )
+                                }
+                            }
+                        }
+                        Row(modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f)) {
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                                    .padding(0.5.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                val file = first4.getOrNull(2)
+                                if (file != null && file.exists()) {
+                                    AsyncImage(
+                                        model = ImageRequest.Builder(context).data(file)
+                                            .crossfade(true).build(),
+                                        contentDescription = null,
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier.fillMaxSize()
+                                    )
+                                }
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                                    .padding(0.5.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                val file = first4.getOrNull(3)
+                                if (file != null && file.exists()) {
+                                    AsyncImage(
+                                        model = ImageRequest.Builder(context).data(file)
+                                            .crossfade(true).build(),
+                                        contentDescription = null,
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier.fillMaxSize()
+                                    )
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    val firstFile = coverFiles.firstOrNull()
+                    if (firstFile != null && firstFile.exists()) {
+                        AsyncImage(
+                            model = ImageRequest.Builder(context)
+                                .data(firstFile)
+                                .crossfade(true)
+                                .build(),
+                            contentDescription = title,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    } else {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Movie,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                                modifier = Modifier.size(32.dp)
+                            )
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(6.dp))
+
+            Column(
+                modifier = Modifier.height(70.dp)
+            ) {
+                Text(
+                    text = title ?: "",
+                    fontSize = 10.sp,
+                    overflow = TextOverflow.Ellipsis,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 3
+                )
+            }
+
+            Spacer(modifier = Modifier.height(2.dp))
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(30.dp),
+                contentAlignment = Alignment.CenterStart
+            ) {
+                if (note != null && note > 0) {
+                    Column {
+                        StarRating(note = note)
+                        Text(
+                            text = "%.2f / 20".format(note),
+                            style = MaterialTheme.typography.labelSmall
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(2.dp))
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(18.dp),
+                contentAlignment = Alignment.CenterStart
+            ) {
+                Text(
+                    text = "$itemsCount œuvre${if (itemsCount > 1) "s" else ""}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = 9.sp
+                )
+            }
+        }
+    }
+}
+
+fun <T> getPrioritizedGroupList(list: List<T>): List<T> {
+    return list.sortedWith(
+        compareBy<T> { item ->
+            val etat = when (item) {
+                is Film -> item.etat
+                is Serie -> item.etat
+                is Roman -> item.etat
+                is Manga -> item.etat
+                is Webtoon -> item.etat
+                is Wattpad -> item.etat
+                else -> null
+            }
+            if (etat == "FINI") 1 else 0
+        }.thenBy { item ->
+            when (item) {
+                is Film -> item.titre ?: ""
+                is Serie -> item.titre ?: ""
+                is Roman -> item.titre ?: ""
+                is Manga -> item.titre ?: ""
+                is Webtoon -> item.titre ?: ""
+                is Wattpad -> item.titre ?: ""
+                else -> ""
+            }
+        }
+    )
+}
+
+fun shouldGroup(groupList: List<Any>): Boolean {
+    if (groupList.size >= 4) return true
+    if (groupList.size >= 2) {
+        val hasEnCours = groupList.any { item ->
+            val etat = when (item) {
+                is Film -> item.etat
+                is Serie -> item.etat
+                is Roman -> item.etat
+                is Manga -> item.etat
+                is Webtoon -> item.etat
+                is Wattpad -> item.etat
+                else -> null
+            }
+            etat == "EN COURS"
+        }
+        val hasFini = groupList.any { item ->
+            val etat = when (item) {
+                is Film -> item.etat
+                is Serie -> item.etat
+                is Roman -> item.etat
+                is Manga -> item.etat
+                is Webtoon -> item.etat
+                is Wattpad -> item.etat
+                else -> null
+            }
+            etat == "FINI"
+        }
+        return hasEnCours && hasFini
+    }
+    return false
+}
+
+
+
