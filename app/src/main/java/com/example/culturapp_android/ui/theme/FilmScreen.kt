@@ -361,7 +361,7 @@ fun FilmScreen(
             "Cinéma" to filmItem.cinema,
             "État" to filmItem.etat,
             "Mis à jour" to filmItem.updated,
-            "Note" to (filmItem.note?.takeIf { it > 0 }?.let { "$it/20" }),
+            "Note" to (filmItem.note?.takeIf { it > 0 }?.let { "%.2f / 20".format(it) }),
             "Année Visionné" to filmItem.annee_vu?.takeIf { it.isNotBlank() },
             "Films" to "${filmItem.nb_ep_vu}/${filmItem.nb_ep_tot}",
             "Sortie" to filmItem.sortie,

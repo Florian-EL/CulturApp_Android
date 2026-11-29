@@ -15,8 +15,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.Folder
@@ -162,16 +161,15 @@ class MainActivity : ComponentActivity() {
                 ModalNavigationDrawer(
                     drawerState = drawerState,
                     drawerContent = {
-                        ModalDrawerSheet {
+                        ModalDrawerSheet(
+                            modifier = Modifier.width(250.dp)
+                        ) {
                             Column(
                                 modifier = Modifier
                                     .fillMaxHeight()
-                                    .padding(vertical = 8.dp)
+                                    .padding(vertical = 4.dp)
                             ) {
                                 Column(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .verticalScroll(rememberScrollState())
                                 ) {
                                     Text(
                                         text = "CulturApp",
@@ -196,7 +194,7 @@ class MainActivity : ComponentActivity() {
                                             currentScreen = AppScreen.HOME
                                             scope.launch { drawerState.close() }
                                         },
-                                        modifier = Modifier.padding(horizontal = 8.dp)
+                                        modifier = Modifier.padding(horizontal = 4.dp)
                                     )
 
                                     NavigationDrawerItem(
@@ -212,10 +210,10 @@ class MainActivity : ComponentActivity() {
                                             currentScreen = AppScreen.CITATIONS
                                             scope.launch { drawerState.close() }
                                         },
-                                        modifier = Modifier.padding(horizontal = 8.dp)
+                                        modifier = Modifier.padding(horizontal = 4.dp)
                                     )
 
-                                    HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+                                    HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
 
                                     if (viewModel.selectedCategories.contains("FILM")) {
                                         NavigationDrawerItem(
@@ -225,7 +223,7 @@ class MainActivity : ComponentActivity() {
                                                 currentScreen = AppScreen.FILMS
                                                 scope.launch { drawerState.close() }
                                             },
-                                            modifier = Modifier.padding(horizontal = 8.dp)
+                                            modifier = Modifier.padding(horizontal = 4.dp)
                                         )
                                     }
                                     if (viewModel.selectedCategories.contains("SERIE")) {
@@ -236,7 +234,7 @@ class MainActivity : ComponentActivity() {
                                                 currentScreen = AppScreen.SERIES
                                                 scope.launch { drawerState.close() }
                                             },
-                                            modifier = Modifier.padding(horizontal = 8.dp)
+                                            modifier = Modifier.padding(horizontal = 4.dp)
                                         )
                                     }
                                     if (viewModel.selectedCategories.contains("ROMAN")) {
@@ -247,7 +245,7 @@ class MainActivity : ComponentActivity() {
                                                 currentScreen = AppScreen.ROMAN
                                                 scope.launch { drawerState.close() }
                                             },
-                                            modifier = Modifier.padding(horizontal = 8.dp)
+                                            modifier = Modifier.padding(horizontal = 4.dp)
                                         )
                                     }
                                     if (viewModel.selectedCategories.contains("MANGA")) {
@@ -258,7 +256,7 @@ class MainActivity : ComponentActivity() {
                                                 currentScreen = AppScreen.MANGA
                                                 scope.launch { drawerState.close() }
                                             },
-                                            modifier = Modifier.padding(horizontal = 8.dp)
+                                            modifier = Modifier.padding(horizontal = 4.dp)
                                         )
                                     }
                                     if (viewModel.selectedCategories.contains("WEBTOON")) {
@@ -269,7 +267,7 @@ class MainActivity : ComponentActivity() {
                                                 currentScreen = AppScreen.WEBTOON
                                                 scope.launch { drawerState.close() }
                                             },
-                                            modifier = Modifier.padding(horizontal = 8.dp)
+                                            modifier = Modifier.padding(horizontal = 4.dp)
                                         )
                                     }
                                     if (viewModel.selectedCategories.contains("WATTPAD")) {
@@ -280,15 +278,15 @@ class MainActivity : ComponentActivity() {
                                                 currentScreen = AppScreen.WATTPAD
                                                 scope.launch { drawerState.close() }
                                             },
-                                            modifier = Modifier.padding(horizontal = 8.dp)
+                                            modifier = Modifier.padding(horizontal = 4.dp)
                                         )
                                     }
                                 }
 
-                                HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+                                HorizontalDivider(modifier = Modifier.padding(vertical = 2.dp))
 
                                 Column(
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
                                     verticalArrangement = Arrangement.spacedBy(2.dp)
                                 ) {
                                     Text(
@@ -316,7 +314,6 @@ class MainActivity : ComponentActivity() {
                                             folderMigrationLauncher.launch(null)
                                             scope.launch { drawerState.close() }
                                         },
-                                        modifier = Modifier.padding(horizontal = 4.dp)
                                     )
 
                                     NavigationDrawerItem(
@@ -333,7 +330,6 @@ class MainActivity : ComponentActivity() {
                                             showCategoriesDialog = true
                                             scope.launch { drawerState.close() }
                                         },
-                                        modifier = Modifier.padding(horizontal = 4.dp)
                                     )
 
                                     NavigationDrawerItem(
@@ -350,7 +346,6 @@ class MainActivity : ComponentActivity() {
                                             showResetDialog = true
                                             scope.launch { drawerState.close() }
                                         },
-                                        modifier = Modifier.padding(horizontal = 4.dp)
                                     )
 
                                     NavigationDrawerItem(
@@ -367,7 +362,6 @@ class MainActivity : ComponentActivity() {
                                             showAboutDialog = true
                                             scope.launch { drawerState.close() }
                                         },
-                                        modifier = Modifier.padding(horizontal = 4.dp)
                                     )
                                 }
                             }
@@ -407,13 +401,11 @@ class MainActivity : ComponentActivity() {
                                     }
                                 },
                                 actions = {
-                                    if (currentScreen == AppScreen.HOME) {
-                                        IconButton(onClick = { viewModel.refresh() }) {
-                                            Icon(
-                                                imageVector = Icons.Default.Refresh,
-                                                contentDescription = "Rafraîchir les données"
-                                            )
-                                        }
+                                    IconButton(onClick = { viewModel.refresh() }) {
+                                        Icon(
+                                            imageVector = Icons.Default.Refresh,
+                                            contentDescription = "Rafraîchir les données"
+                                        )
                                     }
                                 }
                             )

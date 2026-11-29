@@ -356,7 +356,7 @@ fun MediaCard(
                     Column {
                         StarRating(note = note)
                         Text(
-                            text = "$note/20",
+                            text = "%.2f / 20".format(note),
                             style = MaterialTheme.typography.labelSmall
                         )
                     }
@@ -476,7 +476,8 @@ fun DetailDialog(
                         valStr.isNotEmpty() &&
                                 !valStr.equals("None", ignoreCase = true) &&
                                 !valStr.equals("null", ignoreCase = true) &&
-                                valStr != "0/20"
+                                valStr != "0/20" &&
+                                !valStr.startsWith("0.00")
                     }) { (label, value) ->
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -771,18 +772,18 @@ fun shouldGroup(groupList: List<Any>): Boolean {
             etat == "EN COURS"
         }
         val hasFini = groupList.any { item ->
-            val etat = when (item) {
-                is Film -> item.etat
-                is Serie -> item.etat
-                is Roman -> item.etat
-                is Manga -> item.etat
-                is Webtoon -> item.etat
-                is Wattpad -> item.etat
+            val updated = when (item) {
+                is Film -> item.updated
+                is Serie -> item.updated
+                is Roman -> item.updated
+                is Manga -> item.updated
+                is Webtoon -> item.updated
+                is Wattpad -> item.updated
                 else -> null
             }
-            etat == "FINI"
+            updated == "EN COURS"
         }
-        return hasEnCours && hasFini
+        return hasEnCours or hasFini
     }
     return false
 }

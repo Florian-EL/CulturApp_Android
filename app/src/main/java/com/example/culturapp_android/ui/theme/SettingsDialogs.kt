@@ -363,27 +363,34 @@ fun AboutDialog(
                 )
                 Text(
                     text = buildAnnotatedString {
-                        append("Retrouver moi sur :\n")
+                        append("Retrouvez-moi sur :\n\n")
                         withLink(
                             LinkAnnotation.Url("https://www.linkedin.com/in/florian-eymer-leprovost")
                         ) {
-                            append(" - LinkeIn")
+                            append("• LinkedIn")
                         }
                         append("\n")
                         withLink(
                             LinkAnnotation.Url("https://github.com/Florian-EL")
                         ) {
-                            append(" - GitHub")
+                            append("• GitHub")
                         }
-                        append("\n")
+                        append("\n\n")
+                        append("Une question, un problème technique ou une suggestion ?\n")
+                        append("Vous pouvez me contacter par mail à ")
                         withLink(
-                            LinkAnnotation.Url("florian.eymerleprovost@gmail.com")
+                            LinkAnnotation.Url("mailto:florian.eymerleprovost@gmail.com")
                         ) {
-                            append(" - florian.eymerleprovost@gmail.com")
+                            append("florian.eymerleprovost@gmail.com")
                         }
-                        append("\n\nPour tout problème technique ou idée d'amélioration, n'hésitez pas à m'envoyer un mail (avec capture d'écran éventuelles). Je ferais de mon mieux pour corriger/implémenter rapidement.")
-                    },
-                    style = MaterialTheme.typography.bodyMedium
+                        append(".\n\n")
+                        append(
+                            "N'hésitez pas à joindre une capture d'écran " +
+                                    "si elle peut aider à comprendre le problème. " +
+                                    "Je ferai de mon mieux pour apporter les corrections " +
+                                    "ou améliorations nécessaires."
+                        )
+                    }
                 )
             }
         },

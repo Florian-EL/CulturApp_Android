@@ -235,7 +235,7 @@ fun EntranceScreen(
                         label = "Note moyenne",
                         value = if (globalAvgNote != null) String.format(
                             Locale.FRANCE,
-                            "%.1f/20",
+                            "%.2f / 20",
                             globalAvgNote
                         ) else "-",
                         modifier = Modifier.weight(1f)
@@ -614,7 +614,7 @@ private fun TypeStatCard(
                             modifier = Modifier.size(11.dp)
                         )
                         Text(
-                            text = String.format(Locale.FRANCE, "%.1f", stat.avgNote),
+                            text = String.format(Locale.FRANCE, "%.2f", stat.avgNote),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             fontSize = 10.sp

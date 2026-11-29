@@ -360,7 +360,7 @@ fun SerieScreen(
             "État" to serieItem.etat,
             "Mis à jour" to serieItem.updated,
             "Sortie" to serieItem.sortie,
-            "Note" to (serieItem.note?.takeIf { it > 0 }?.let { "$it/20" }),
+            "Note" to (serieItem.note?.takeIf { it > 0 }?.let { "%.2f / 20".format(it) }),
             "Nombre Visionnage" to serieItem.nb_vu?.takeIf { it > 0 }?.toString(),
             "Épisodes" to "${serieItem.nb_ep_vu}/${serieItem.nb_ep_tot}",
             "Priorité" to serieItem.priorite?.takeIf { it > 0 }?.toString(),

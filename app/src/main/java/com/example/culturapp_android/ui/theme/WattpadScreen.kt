@@ -365,7 +365,7 @@ fun WattpadScreen(
             "Genre" to wattpadItem.genre,
             "État" to wattpadItem.etat,
             "Mis à jour" to wattpadItem.updated,
-            "Note" to (wattpadItem.note?.takeIf { it > 0 }?.let { "$it/20" }),
+            "Note" to (wattpadItem.note?.takeIf { it > 0 }?.let { "%.2f / 20".format(it) }),
             "Nombre Lecture" to wattpadItem.nb_vu?.takeIf { it > 0 }?.toString(),
             "Épisodes" to "${wattpadItem.nb_ep_vu}/${wattpadItem.nb_ep_tot}",
             "Notice" to wattpadItem.notice

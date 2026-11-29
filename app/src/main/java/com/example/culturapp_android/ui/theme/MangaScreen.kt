@@ -358,7 +358,7 @@ fun MangaScreen(
             "État" to mangaItem.etat,
             "Mis à jour" to mangaItem.updated,
             "Nombre Lecture" to mangaItem.nb_vu?.takeIf { it > 0 }?.toString(),
-            "Note" to (mangaItem.note?.takeIf { it > 0 }?.let { "$it/20" }),
+            "Note" to (mangaItem.note?.takeIf { it > 0 }?.let { "%.2f / 20".format(it) }),
             "Épisodes" to "${mangaItem.ep_act}/${mangaItem.nb_ep_tot}",
             "Suite d'un autre format" to mangaItem.lu_suite,
             "Épisodes début" to mangaItem.ep_deb?.toString(),

@@ -365,7 +365,7 @@ fun WebtoonScreen(
             "Genre" to webtoonItem.genre,
             "État" to webtoonItem.etat,
             "Mis à jour" to webtoonItem.updated,
-            "Note" to (webtoonItem.note?.takeIf { it > 0 }?.let { "$it/20" }),
+            "Note" to (webtoonItem.note?.takeIf { it > 0 }?.let { "%.2f / 20".format(it) }),
             "Nombre Lecture" to webtoonItem.nb_vu?.takeIf { it > 0 }?.toString(),
             "Épisodes" to "${webtoonItem.nb_ep_vu}/${webtoonItem.nb_ep_tot}",
             "Notice" to webtoonItem.notice

@@ -508,24 +508,6 @@ fun AddEditFilmDialog(
                         }
                     }
 
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        NumberCounter(
-                            label = "Épisodes vus",
-                            value = nbEpVu,
-                            onValueChange = { nbEpVu = it },
-                            maxValue = nbEpTot,
-                            modifier = Modifier.weight(1f)
-                        )
-
-                    }
-
                     Spacer(modifier = Modifier.height(8.dp))
 
                     MultiYearSelector(

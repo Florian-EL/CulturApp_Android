@@ -19,15 +19,19 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FormatQuote
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -58,6 +62,14 @@ import com.example.culturapp_android.data.Wattpad
 import com.example.culturapp_android.data.Webtoon
 import java.io.File
 
+enum class SortOption(val label: String) {
+    INIT("Initialisation"),
+    TITLE_ASC("Titre (A-Z)"),
+    TITLE_DESC("Titre (Z-A)"),
+    CIT_DESC("Citation (Décroissante)"),
+    CIT_ASC("Citation (Croissante)"),
+}
+
 @Composable
 fun CitationScreen(
     citations: List<Citation>,
@@ -74,7 +86,19 @@ fun CitationScreen(
     var selectedCitation by remember { mutableStateOf<Citation?>(null) }
     var editingCitation by remember { mutableStateOf<Citation?>(null) }
     var showAddDialog by remember { mutableStateOf(false) }
+    var sortOption by remember { mutableStateOf(SortOption.INIT) }
+    var menuExpanded by remember { mutableStateOf(false) }
     val context = LocalContext.current
+
+    val sorting = remember(citations, sortOption) {
+        when (sortOption) {
+            SortOption.INIT -> citations.sortedBy { it.oeuvre ?: it.citation }
+            SortOption.TITLE_ASC -> citations.sortedBy { it.oeuvre ?: "" }
+            SortOption.TITLE_DESC -> citations.sortedByDescending { it.oeuvre ?: "" }
+            SortOption.CIT_DESC -> citations.sortedByDescending { it.citation ?: "" }
+            SortOption.CIT_ASC -> citations.sortedBy { it.citation ?: "" }
+        }
+    }
 
     Box(modifier = Modifier.fillMaxSize()) {
         Column(
@@ -82,14 +106,47 @@ fun CitationScreen(
                 .fillMaxSize()
                 .padding(16.dp)
         ) {
-            Text(
-                text = "Citations (${citations.size})",
-                style = MaterialTheme.typography.headlineSmall
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Citations (${citations.size})",
+                    style = MaterialTheme.typography.headlineSmall
+                )
+
+                Box {
+                    OutlinedButton(onClick = { menuExpanded = true }) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.Sort,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(text = "Trier")
+                    }
+
+                    DropdownMenu(
+                        expanded = menuExpanded,
+                        onDismissRequest = { menuExpanded = false }
+                    ) {
+                        SortOption.entries.forEach { option ->
+                            DropdownMenuItem(
+                                text = { Text(option.label) },
+                                onClick = {
+                                    sortOption = option
+                                    menuExpanded = false
+                                }
+                            )
+                        }
+                    }
+                }
+            }
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            if (citations.isEmpty()) {
+            if (sorting.isEmpty()) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -110,7 +167,7 @@ fun CitationScreen(
                     contentPadding = PaddingValues(bottom = 80.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    items(citations) { citationItem ->
+                    items(sorting, key = { it.id ?: it.hashCode() }) { citationItem ->
                         val coverFile = remember(
                             citationItem.id,
                             citationItem.oeuvre,

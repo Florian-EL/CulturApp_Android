@@ -358,7 +358,7 @@ fun RomanScreen(
             "État" to romanItem.etat,
             "Mis à jour" to romanItem.updated,
             "Possédé" to romanItem.possede,
-            "Note" to (romanItem.note?.takeIf { it > 0 }?.let { "$it/20" }),
+            "Note" to (romanItem.note?.takeIf { it > 0 }?.let { "%.2f / 20".format(it) }),
             "Nombre Lecture" to romanItem.nb_vu?.takeIf { it > 0 }?.toString(),
             "Livres" to "${romanItem.nb_ep_vu}/${romanItem.nb_ep_tot}",
             "Notice" to romanItem.notice
