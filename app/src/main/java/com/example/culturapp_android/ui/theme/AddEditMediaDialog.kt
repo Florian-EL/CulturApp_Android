@@ -454,15 +454,6 @@ fun AddEditFilmDialog(
                             modifier = Modifier.weight(1f)
                         )
 
-                        NumberCounter(
-                            label = "Épisodes total",
-                            value = nbEpTot,
-                            onValueChange = {
-                                nbEpTot = it
-                                nbEpVu = nbEpVu.coerceAtMost(it)
-                            },
-                            modifier = Modifier.weight(1f)
-                        )
                     }
 
                     Spacer(modifier = Modifier.height(8.dp))

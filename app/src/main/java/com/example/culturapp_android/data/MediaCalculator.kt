@@ -83,7 +83,7 @@ object MediaCalculator {
             nbVu = 0
             nbEpVu = 0
         } else if (etat == "EN COURS") {
-            if (nbEpTot == null) nbEpTot = 1
+            nbEpTot = 1
             nbEpVu = 0
             nbVu = 0
         } else if (etat == "FINI") {
