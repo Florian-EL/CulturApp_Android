@@ -94,7 +94,8 @@ fun EntranceScreen(
         "WEBTOON",
         "WATTPAD"
     ),
-    onNavigateToScreen: (AppScreen) -> Unit = {}
+    onNavigateToScreen: (AppScreen) -> Unit = {},
+    onRefresh: () -> Unit = {}
 ) {
     val context = LocalContext.current
     var currentCitation by remember(citations) {
@@ -201,12 +202,18 @@ fun EntranceScreen(
             Column(
                 modifier = Modifier.padding(8.dp)
             ) {
-                Text(
-                    text = "Aperçu Général",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Aperçu Général",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                }
 
                 Spacer(modifier = Modifier.height(4.dp))
 

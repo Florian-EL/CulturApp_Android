@@ -771,6 +771,13 @@ class TypeViewModel(
             }
         }
 
+    fun updateSelectedCategories(categories: Set<String>) {
+        val app = getApplication<Application>()
+        val prefs = app.getSharedPreferences("culturapp_prefs", Context.MODE_PRIVATE)
+        prefs.edit().putString("selected_categories", categories.joinToString(",")).apply()
+        selectedCategories = categories
+    }
+
     fun loadDatabaseFromFolder(folderUri: Uri) {
         viewModelScope.launch {
             isLoading = true
@@ -787,6 +794,179 @@ class TypeViewModel(
         }
     }
 
+    fun migrateDatabaseToFolder(folderUri: Uri) {
+        viewModelScope.launch {
+            isLoading = true
+            try {
+                migrateDatabaseToFolderInternal(folderUri)
+            } catch (e: Exception) {
+                Log.e("TypeViewModel", "Failed to migrate database to folder", e)
+                withContext(Dispatchers.Main) {
+                    setStatus("Erreur lors de la migration : ${e.message}", true)
+                }
+            } finally {
+                isLoading = false
+            }
+        }
+    }
+
+    private suspend fun migrateDatabaseToFolderInternal(folderUri: Uri) =
+        withContext(Dispatchers.IO) {
+            val context = getApplication<Application>()
+            try {
+                val takeFlags =
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                context.contentResolver.takePersistableUriPermission(folderUri, takeFlags)
+            } catch (e: Exception) {
+                Log.w(
+                    "TypeViewModel",
+                    "Could not refresh persistable URI permission for migration",
+                    e
+                )
+            }
+
+            val physicalDir = getPhysicalFileFromUri(context, folderUri)
+            val physicalDbFile =
+                if (physicalDir != null && physicalDir.exists() && physicalDir.isDirectory) {
+                    physicalDir.listFiles()?.find { file ->
+                        val name = file.name ?: ""
+                        name.endsWith(".db", ignoreCase = true) || name.endsWith(
+                            ".sqlite",
+                            ignoreCase = true
+                        )
+                    }
+                } else {
+                    null
+                }
+
+            val documentDir = DocumentFile.fromTreeUri(context, folderUri)
+            val documentDbFile = documentDir?.listFiles()?.find { file ->
+                val name = file.name ?: ""
+                name.endsWith(".db", ignoreCase = true) || name.endsWith(
+                    ".sqlite",
+                    ignoreCase = true
+                )
+            }
+
+            if (physicalDbFile != null || documentDbFile != null) {
+                loadDatabaseFromFolderInternal(folderUri)
+                withContext(Dispatchers.Main) {
+                    setStatus("Base de données chargée depuis le dossier sélectionné")
+                }
+            } else {
+                val prefs = context.getSharedPreferences("culturapp_prefs", Context.MODE_PRIVATE)
+                prefs.edit().putString("saved_db_folder_uri", folderUri.toString()).apply()
+
+                exportDatabaseToSavedFolder()
+
+                val localDbFile = context.getDatabasePath("library.db")
+                val dbParent = localDbFile.parentFile
+                if (dbParent != null && dbParent.exists()) {
+                    val localCovers = dbParent.listFiles()
+                        ?.filter { it.isFile && it.name.isSupportedCoverImage() }.orEmpty()
+                    if (localCovers.isNotEmpty()) {
+                        if (physicalDir != null && physicalDir.exists() && physicalDir.isDirectory) {
+                            localCovers.forEach { cover ->
+                                try {
+                                    val dest = File(physicalDir, cover.name)
+                                    FileInputStream(cover).use { input ->
+                                        FileOutputStream(dest).use { output ->
+                                            input.copyTo(output)
+                                            output.flush()
+                                            output.fd.sync()
+                                        }
+                                    }
+                                } catch (e: Exception) {
+                                    Log.w(
+                                        "TypeViewModel",
+                                        "Error copying cover ${cover.name} to target folder",
+                                        e
+                                    )
+                                }
+                            }
+                        } else if (documentDir != null) {
+                            localCovers.forEach { cover ->
+                                try {
+                                    var doc = documentDir.findFile(cover.name)
+                                    if (doc == null) {
+                                        doc = documentDir.createFile("image/*", cover.name)
+                                    }
+                                    doc?.uri?.let { destUri ->
+                                        context.contentResolver.openOutputStream(destUri)
+                                            ?.use { output ->
+                                                FileInputStream(cover).use { input ->
+                                                    input.copyTo(output)
+                                                    output.flush()
+                                                }
+                                            }
+                                    }
+                                } catch (e: Exception) {
+                                    Log.w(
+                                        "TypeViewModel",
+                                        "Error copying cover ${cover.name} via SAF",
+                                        e
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                withContext(Dispatchers.Main) {
+                    setStatus("Données migrées avec succès vers le nouveau dossier")
+                }
+            }
+        }
+
+    fun resetConfigOnly() {
+        val app = getApplication<Application>()
+        val prefs = app.getSharedPreferences("culturapp_prefs", Context.MODE_PRIVATE)
+        prefs.edit().apply {
+            remove("saved_db_folder_uri")
+            putString("selected_categories", "FILM,SERIE,ROMAN,MANGA,WEBTOON,WATTPAD")
+            putBoolean("is_first_launch_completed", false)
+            apply()
+        }
+        selectedCategories = setOf("FILM", "SERIE", "ROMAN", "MANGA", "WEBTOON", "WATTPAD")
+        isFirstLaunchCompleted = false
+        setStatus("Configuration réinitialisée")
+    }
+
+    fun resetDataAndConfig() {
+        viewModelScope.launch(Dispatchers.IO) {
+            val app = getApplication<Application>()
+            try {
+                database.close()
+            } catch (e: Exception) {
+                Log.w("TypeViewModel", "Error closing database for reset", e)
+            }
+            app.deleteDatabase("library.db")
+
+            val localDbFile = app.getDatabasePath("library.db")
+            localDbFile.parentFile?.listFiles()?.forEach { file ->
+                if (file.name.isSupportedCoverImage()) {
+                    file.delete()
+                }
+            }
+
+            val prefs = app.getSharedPreferences("culturapp_prefs", Context.MODE_PRIVATE)
+            prefs.edit().clear().apply()
+
+            withContext(Dispatchers.Main) {
+                reopenLocalDatabase(app)
+                selectedCategories = setOf("FILM", "SERIE", "ROMAN", "MANGA", "WEBTOON", "WATTPAD")
+                isFirstLaunchCompleted = false
+                film = emptyList()
+                serie = emptyList()
+                romans = emptyList()
+                mangas = emptyList()
+                webtoon = emptyList()
+                wattpad = emptyList()
+                citations = emptyList()
+                setStatus("Réinitialisation complète effectuée")
+            }
+        }
+    }
 
 
     private fun startBackgroundImagesCopy(context: Context, folderUri: Uri, physicalDir: File?) {
