@@ -85,10 +85,10 @@ class TypeViewModel(
         )
     }
 
-    var films by mutableStateOf<List<Film>>(emptyList())
+    var film by mutableStateOf<List<Film>>(emptyList())
         private set
 
-    var series by mutableStateOf<List<Serie>>(emptyList())
+    var serie by mutableStateOf<List<Serie>>(emptyList())
         private set
 
     var romans by mutableStateOf<List<Roman>>(emptyList())
@@ -118,12 +118,110 @@ class TypeViewModel(
     var imagesVersion by mutableIntStateOf(0)
         private set
 
+    var isFirstLaunchCompleted by mutableStateOf(false)
+        private set
+
+    var selectedCategories by mutableStateOf<Set<String>>(
+        setOf(
+            "FILM",
+            "SERIE",
+            "ROMAN",
+            "MANGA",
+            "WEBTOON",
+            "WATTPAD"
+        )
+    )
+        private set
+
     private var copyImagesJob: kotlinx.coroutines.Job? = null
 
+    fun getExistingTables(): List<String> {
+        val tables = mutableListOf<String>()
+        try {
+            val cursor =
+                database.openHelper.readableDatabase.query("SELECT name FROM sqlite_master WHERE type='table'")
+            while (cursor.moveToNext()) {
+                val name = cursor.getString(0)
+                if (!name.startsWith("android_") && !name.startsWith("sqlite_") && !name.startsWith(
+                        "room_"
+                    )
+                ) {
+                    tables.add(name)
+                }
+            }
+            cursor.close()
+        } catch (e: Exception) {
+            Log.e("TypeViewModel", "Error checking existing tables", e)
+        }
+        return tables
+    }
+
     init {
+        val app = getApplication<Application>()
+        val prefs = app.getSharedPreferences("culturapp_prefs", Context.MODE_PRIVATE)
+        isFirstLaunchCompleted = prefs.getBoolean("is_first_launch_completed", false)
+        val catStr =
+            prefs.getString("selected_categories", "FILM,SERIE,ROMAN,MANGA,WEBTOON,WATTPAD")
+        selectedCategories = catStr?.split(",")?.filter { it.isNotBlank() }?.toSet() ?: setOf(
+            "FILM",
+            "SERIE",
+            "ROMAN",
+            "MANGA",
+            "WEBTOON",
+            "WATTPAD"
+        )
+
+        if (isFirstLaunchCompleted) {
+            val tables = getExistingTables()
+            val savedUriStr = prefs.getString("saved_db_folder_uri", null)
+            val hasUserTables = tables.any {
+                it.lowercase() in listOf(
+                    "film",
+                    "serie",
+                    "roman",
+                    "manga",
+                    "webtoon",
+                    "wattpad",
+                    "citation"
+                )
+            }
+            if (!hasUserTables && savedUriStr.isNullOrEmpty()) {
+                isFirstLaunchCompleted = false
+                prefs.edit().putBoolean("is_first_launch_completed", false).apply()
+            }
+        }
+
         viewModelScope.launch {
             fetchAllLocalData()
         }
+    }
+
+    fun completeSetup(categories: Set<String>, storageUri: Uri?, keepExisting: Boolean) {
+        val app = getApplication<Application>()
+        val prefs = app.getSharedPreferences("culturapp_prefs", Context.MODE_PRIVATE)
+        prefs.edit().apply {
+            putBoolean("is_first_launch_completed", true)
+            putString("selected_categories", categories.joinToString(","))
+            if (storageUri != null) {
+                putString("saved_db_folder_uri", storageUri.toString())
+            } else {
+                remove("saved_db_folder_uri")
+            }
+            apply()
+        }
+
+        if (!keepExisting) {
+            try {
+                database.close()
+            } catch (e: Exception) {
+            }
+            app.deleteDatabase("library.db")
+            reopenLocalDatabase(app)
+        }
+
+        selectedCategories = categories
+        isFirstLaunchCompleted = true
+        refresh()
     }
 
     fun refresh() {
@@ -161,8 +259,8 @@ class TypeViewModel(
             val c = withContext(Dispatchers.IO) { libraryRepository.getCitation() }
 
             withContext(Dispatchers.Main) {
-                films = f
-                series = s
+                film = f
+                serie = s
                 romans = r
                 mangas = m
                 webtoon = w
@@ -193,9 +291,9 @@ class TypeViewModel(
     fun loadFilm() {
         viewModelScope.launch {
             try {
-                films = withContext(Dispatchers.IO) { libraryRepository.getFilm() }
+                film = withContext(Dispatchers.IO) { libraryRepository.getFilm() }
             } catch (e: Exception) {
-                films = emptyList()
+                film = emptyList()
                 setStatus(e.toString(), true)
             }
         }
@@ -204,9 +302,9 @@ class TypeViewModel(
     fun loadSerie() {
         viewModelScope.launch {
             try {
-                series = withContext(Dispatchers.IO) { libraryRepository.getSerie() }
+                serie = withContext(Dispatchers.IO) { libraryRepository.getSerie() }
             } catch (e: Exception) {
-                series = emptyList()
+                serie = emptyList()
                 setStatus(e.toString(), true)
             }
         }

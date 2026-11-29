@@ -86,6 +86,14 @@ fun EntranceScreen(
     wattpad: List<Wattpad>,
     citations: List<Citation> = emptyList(),
     imagesVersion: Int = 0,
+    selectedCategories: Set<String> = setOf(
+        "FILMS",
+        "SERIES",
+        "ROMAN",
+        "MANGA",
+        "WEBTOON",
+        "WATTPAD"
+    ),
     onNavigateToScreen: (AppScreen) -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -93,9 +101,9 @@ fun EntranceScreen(
         mutableStateOf(if (citations.isNotEmpty()) citations.shuffled().firstOrNull() else null)
     }
 
-    val stats = remember(films, series, romans, mangas, webtoon, wattpad) {
-        listOf(
-            createStat(
+    val stats = remember(films, series, romans, mangas, webtoon, wattpad, selectedCategories) {
+        val allStats = listOf(
+            "FILM" to createStat(
                 "Films",
                 films,
                 films.map { f -> f.nb_ep_vu },
@@ -106,7 +114,7 @@ fun EntranceScreen(
                 Color(0xFFE53935),
                 AppScreen.FILMS
             ),
-            createStat(
+            "SERIE" to createStat(
                 "Séries",
                 series,
                 series.map { s -> s.nb_ep_vu },
@@ -117,7 +125,7 @@ fun EntranceScreen(
                 Color(0xFF3F51B5),
                 AppScreen.SERIES
             ),
-            createStat(
+            "ROMAN" to createStat(
                 "Romans",
                 romans,
                 romans.map { r -> r.nb_ep_vu },
@@ -128,10 +136,10 @@ fun EntranceScreen(
                 Color(0xFFFF9800),
                 AppScreen.ROMAN
             ),
-            createStat(
+            "MANGA" to createStat(
                 "Mangas",
                 mangas,
-                mangas.map { m -> m.nb_ep_vu },
+                mangas.map { m -> m.ep_act },
                 mangas.map { m -> m.nb_ep_tot },
                 mangas.map { m -> m.note },
                 mangas.map { m -> m.etat },
@@ -139,7 +147,7 @@ fun EntranceScreen(
                 Color(0xFF4CAF50),
                 AppScreen.MANGA
             ),
-            createStat(
+            "WEBTOON" to createStat(
                 "Webtoons",
                 webtoon,
                 webtoon.map { w -> w.nb_ep_vu },
@@ -150,7 +158,7 @@ fun EntranceScreen(
                 Color(0xFF00BCD4),
                 AppScreen.WEBTOON
             ),
-            createStat(
+            "WATTPAD" to createStat(
                 "Wattpad",
                 wattpad,
                 wattpad.map { wt -> wt.nb_ep_vu },
@@ -162,6 +170,7 @@ fun EntranceScreen(
                 AppScreen.WATTPAD
             )
         )
+        allStats.filter { selectedCategories.contains(it.first) }.map { it.second }
     }
 
     val totalMediaCount = remember(stats) { stats.sumOf { it.count } }
