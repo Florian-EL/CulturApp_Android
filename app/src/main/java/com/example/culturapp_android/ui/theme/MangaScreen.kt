@@ -179,7 +179,7 @@ fun MangaScreen(
                                 title = mangaItem.titre_principal,
                                 secondtitre = mangaItem.titre_secondaire,
                                 note = mangaItem.note,
-                                nbEpVu = mangaItem.nb_ep_vu,
+                                nbEpVu = mangaItem.ep_act,
                                 nbEpTot = mangaItem.nb_ep_tot,
                                 coverFile = coverFile,
                                 onClick = { selectedManga = mangaItem }
@@ -337,7 +337,7 @@ fun MangaScreen(
                                 title = mangaItem.titre_principal,
                                 secondtitre = mangaItem.titre_secondaire,
                                 note = mangaItem.note,
-                                nbEpVu = mangaItem.nb_ep_vu,
+                                nbEpVu = mangaItem.ep_act,
                                 nbEpTot = mangaItem.nb_ep_tot,
                                 coverFile = coverFile,
                                 onClick = { selectedManga = mangaItem }

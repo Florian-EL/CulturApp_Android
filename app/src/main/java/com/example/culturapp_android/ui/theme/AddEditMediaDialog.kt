@@ -643,6 +643,7 @@ fun AddEditMangaDialog(
     var vo by remember { mutableStateOf(manga?.vo ?: "") }
     var epDeb by remember { mutableIntStateOf(manga?.ep_deb ?: 0) }
     var nbEpVu by remember { mutableIntStateOf(manga?.nb_ep_vu ?: manga?.ep_act ?: 0) }
+    var nbEpAct by remember { mutableIntStateOf(manga?.ep_act ?: 0) }
     var nbEpTot by remember { mutableIntStateOf(manga?.nb_ep_tot ?: 0) }
     var updated by remember { mutableStateOf(manga?.updated ?: "") }
     var site by remember { mutableStateOf(manga?.site ?: "") }
@@ -788,15 +789,15 @@ fun AddEditMangaDialog(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         NumberCounter(
-                            label = "Épisodes vus",
-                            value = nbEpVu,
-                            onValueChange = { nbEpVu = it },
+                            label = "Chapitre actuel",
+                            value = nbEpAct,
+                            onValueChange = { nbEpAct = it },
                             maxValue = nbEpTot,
                             modifier = Modifier.weight(1f)
                         )
 
                         NumberCounter(
-                            label = "Épisodes total",
+                            label = "Chapitre total",
                             value = nbEpTot,
                             onValueChange = {
                                 nbEpTot = it
@@ -911,11 +912,11 @@ fun AddEditMangaDialog(
                                 etat = null,
                                 nb_vu = null,
                                 ep_deb = epDeb.takeIf { it > 0 },
-                                ep_act = epDeb + nbEpVu,
+                                ep_act = nbEpAct,
                                 nb_ep_res = null,
                                 site = site.sanitizeString(),
                                 nb_ep_tot = nbEpTot,
-                                nb_ep_vu = nbEpVu,
+                                nb_ep_vu = nbEpAct + epDeb,
                                 notice = notice.sanitizeString(),
                                 titre_principal = titrePrincipal.sanitizeString(),
                                 titre_secondaire = titreSecondaire.sanitizeString()
