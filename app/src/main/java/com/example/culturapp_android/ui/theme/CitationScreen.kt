@@ -247,6 +247,8 @@ fun CitationRowCard(
                     AsyncImage(
                         model = ImageRequest.Builder(context)
                             .data(coverFile)
+                            .memoryCacheKey("${coverFile.absolutePath}_${coverFile.lastModified()}")
+                            .diskCacheKey("${coverFile.absolutePath}_${coverFile.lastModified()}")
                             .crossfade(true)
                             .build(),
                         contentDescription = citation.oeuvre,

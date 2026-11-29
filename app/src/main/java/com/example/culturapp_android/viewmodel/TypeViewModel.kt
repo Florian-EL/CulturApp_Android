@@ -266,6 +266,7 @@ class TypeViewModel(
                 webtoon = w
                 wattpad = wt
                 citations = c
+                imagesVersion++
             }
             Log.i(
                 "TypeViewModel",

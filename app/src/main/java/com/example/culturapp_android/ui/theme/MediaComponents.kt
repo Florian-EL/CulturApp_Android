@@ -1,6 +1,10 @@
 package com.example.culturapp_android.ui.theme
 
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Environment
+import android.provider.DocumentsContract
 import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -43,6 +47,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import androidx.documentfile.provider.DocumentFile
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.example.culturapp_android.data.Film
@@ -52,6 +57,8 @@ import com.example.culturapp_android.data.Serie
 import com.example.culturapp_android.data.Wattpad
 import com.example.culturapp_android.data.Webtoon
 import java.io.File
+import java.io.FileInputStream
+import java.io.FileOutputStream
 
 fun getCoverImageFile(context: Context, id: Int?, titre: String?, dataType: String?): File? {
     val dbFile = context.getDatabasePath("library.db")
@@ -293,6 +300,8 @@ fun MediaCard(
                     AsyncImage(
                         model = ImageRequest.Builder(context)
                             .data(coverFile)
+                            .memoryCacheKey("${coverFile.absolutePath}_${coverFile.lastModified()}")
+                            .diskCacheKey("${coverFile.absolutePath}_${coverFile.lastModified()}")
                             .crossfade(true)
                             .build(),
                         contentDescription = title,
@@ -443,6 +452,8 @@ fun DetailDialog(
                                 AsyncImage(
                                     model = ImageRequest.Builder(context)
                                         .data(coverFile)
+                                        .memoryCacheKey("${coverFile.absolutePath}_${coverFile.lastModified()}")
+                                        .diskCacheKey("${coverFile.absolutePath}_${coverFile.lastModified()}")
                                         .crossfade(true)
                                         .build(),
                                     contentDescription = title,
@@ -555,7 +566,10 @@ fun GroupedMediaCard(
                                 val file = first4.getOrNull(0)
                                 if (file != null && file.exists()) {
                                     AsyncImage(
-                                        model = ImageRequest.Builder(context).data(file)
+                                        model = ImageRequest.Builder(context)
+                                            .data(file)
+                                            .memoryCacheKey("${file.absolutePath}_${file.lastModified()}")
+                                            .diskCacheKey("${file.absolutePath}_${file.lastModified()}")
                                             .crossfade(true).build(),
                                         contentDescription = null,
                                         contentScale = ContentScale.Crop,
@@ -573,7 +587,10 @@ fun GroupedMediaCard(
                                 val file = first4.getOrNull(1)
                                 if (file != null && file.exists()) {
                                     AsyncImage(
-                                        model = ImageRequest.Builder(context).data(file)
+                                        model = ImageRequest.Builder(context)
+                                            .data(file)
+                                            .memoryCacheKey("${file.absolutePath}_${file.lastModified()}")
+                                            .diskCacheKey("${file.absolutePath}_${file.lastModified()}")
                                             .crossfade(true).build(),
                                         contentDescription = null,
                                         contentScale = ContentScale.Crop,
@@ -595,7 +612,10 @@ fun GroupedMediaCard(
                                 val file = first4.getOrNull(2)
                                 if (file != null && file.exists()) {
                                     AsyncImage(
-                                        model = ImageRequest.Builder(context).data(file)
+                                        model = ImageRequest.Builder(context)
+                                            .data(file)
+                                            .memoryCacheKey("${file.absolutePath}_${file.lastModified()}")
+                                            .diskCacheKey("${file.absolutePath}_${file.lastModified()}")
                                             .crossfade(true).build(),
                                         contentDescription = null,
                                         contentScale = ContentScale.Crop,
@@ -613,7 +633,10 @@ fun GroupedMediaCard(
                                 val file = first4.getOrNull(3)
                                 if (file != null && file.exists()) {
                                     AsyncImage(
-                                        model = ImageRequest.Builder(context).data(file)
+                                        model = ImageRequest.Builder(context)
+                                            .data(file)
+                                            .memoryCacheKey("${file.absolutePath}_${file.lastModified()}")
+                                            .diskCacheKey("${file.absolutePath}_${file.lastModified()}")
                                             .crossfade(true).build(),
                                         contentDescription = null,
                                         contentScale = ContentScale.Crop,
@@ -629,6 +652,8 @@ fun GroupedMediaCard(
                         AsyncImage(
                             model = ImageRequest.Builder(context)
                                 .data(firstFile)
+                                .memoryCacheKey("${firstFile.absolutePath}_${firstFile.lastModified()}")
+                                .diskCacheKey("${firstFile.absolutePath}_${firstFile.lastModified()}")
                                 .crossfade(true)
                                 .build(),
                             contentDescription = title,
@@ -760,6 +785,159 @@ fun shouldGroup(groupList: List<Any>): Boolean {
         return hasEnCours && hasFini
     }
     return false
+}
+
+fun getPhysicalFileFromUri(context: Context, uri: Uri): File? {
+    try {
+        if (uri.authority == "com.android.externalstorage.documents") {
+            val docId = if (DocumentsContract.isDocumentUri(context, uri)) {
+                DocumentsContract.getDocumentId(uri)
+            } else {
+                DocumentsContract.getTreeDocumentId(uri)
+            }
+            if (!docId.isNullOrEmpty() && docId.contains(":")) {
+                val split = docId.split(":")
+                val type = split[0]
+                val relativePath = if (split.size > 1) split[1] else ""
+
+                val rootPath = if (type.equals("primary", ignoreCase = true)) {
+                    Environment.getExternalStorageDirectory().absolutePath
+                } else {
+                    "/storage/$type"
+                }
+
+                val candidate = File(rootPath, relativePath)
+                if (candidate.exists()) {
+                    return candidate
+                }
+            }
+        }
+    } catch (e: Exception) {
+        Log.w("MediaComponents", "Could not resolve physical file path from $uri", e)
+    }
+    return null
+}
+
+fun saveCoverImageForMedia(
+    context: Context,
+    sourceUri: Uri?,
+    existingCoverFile: File?,
+    titrePrincipal: String?,
+    titreSecondaire: String?,
+    dataType: String
+) {
+    val cleanPrincipal = (titrePrincipal ?: "").trim()
+    val cleanSecondaire = (titreSecondaire ?: "").trim()
+    if (cleanPrincipal.isEmpty()) return
+
+    val baseName = if (cleanSecondaire.isNotEmpty()) {
+        "$cleanPrincipal - $cleanSecondaire"
+    } else {
+        cleanPrincipal
+    }
+    val safeBaseName = baseName.replace(Regex("[:/\\\\]"), "_")
+
+    val ext = if (sourceUri != null) {
+        val mimeType = context.contentResolver.getType(sourceUri)
+        when {
+            mimeType?.contains("png", true) == true -> "png"
+            mimeType?.contains("webp", true) == true -> "webp"
+            else -> "jpg"
+        }
+    } else if (existingCoverFile != null && existingCoverFile.exists()) {
+        existingCoverFile.extension.ifBlank { "jpg" }
+    } else {
+        "jpg"
+    }
+
+    val fileName = "${safeBaseName}_${dataType}.$ext"
+
+    val dbFile = context.getDatabasePath("library.db")
+    val dbDir = dbFile.parentFile ?: return
+    dbDir.mkdirs()
+    val internalFile = File(dbDir, fileName)
+
+    if (sourceUri != null) {
+        try {
+            context.contentResolver.openInputStream(sourceUri)?.use { input ->
+                FileOutputStream(internalFile).use { output ->
+                    input.copyTo(output)
+                    output.flush()
+                    output.fd.sync()
+                }
+            }
+            Log.i("ImageSave", "Saved new cover from uri to internal: ${internalFile.absolutePath}")
+        } catch (e: Exception) {
+            Log.e("ImageSave", "Error saving cover from uri", e)
+        }
+    } else if (existingCoverFile != null && existingCoverFile.exists()) {
+        if (existingCoverFile.absolutePath != internalFile.absolutePath) {
+            try {
+                existingCoverFile.copyTo(internalFile, overwrite = true)
+                Log.i(
+                    "ImageSave",
+                    "Copied existing cover to new name: ${internalFile.absolutePath}"
+                )
+            } catch (e: Exception) {
+                Log.e("ImageSave", "Error copying existing cover", e)
+            }
+        }
+    }
+
+    val prefs = context.getSharedPreferences("culturapp_prefs", Context.MODE_PRIVATE)
+    val savedUriStr = prefs.getString("saved_db_folder_uri", null)
+    if (!savedUriStr.isNullOrBlank() && internalFile.exists()) {
+        val folderUri = Uri.parse(savedUriStr)
+        try {
+            val takeFlags =
+                Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+            context.contentResolver.takePersistableUriPermission(folderUri, takeFlags)
+        } catch (e: Exception) {
+            Log.w("ImageSave", "Could not take persistable URI permission", e)
+        }
+
+        val physicalDir = getPhysicalFileFromUri(context, folderUri)
+        var externalSaved = false
+        if (physicalDir != null && physicalDir.exists() && physicalDir.isDirectory) {
+            val externalFile = File(physicalDir, fileName)
+            try {
+                FileInputStream(internalFile).use { input ->
+                    FileOutputStream(externalFile).use { output ->
+                        input.copyTo(output)
+                        output.flush()
+                        output.fd.sync()
+                    }
+                }
+                externalSaved = true
+                Log.i("ImageSave", "Saved cover to external physical: ${externalFile.absolutePath}")
+            } catch (e: Exception) {
+                Log.w("ImageSave", "Failed to save cover to external physical", e)
+            }
+        }
+
+        if (!externalSaved) {
+            try {
+                val documentDir = DocumentFile.fromTreeUri(context, folderUri)
+                if (documentDir != null) {
+                    var targetDoc = documentDir.findFile(fileName)
+                    if (targetDoc == null) {
+                        targetDoc = documentDir.createFile("image/*", fileName)
+                    }
+                    targetDoc?.uri?.let { uri ->
+                        context.contentResolver.openOutputStream(uri, "wt")?.use { output ->
+                            FileInputStream(internalFile).use { input ->
+                                input.copyTo(output)
+                                output.flush()
+                            }
+                        }
+                        Log.i("ImageSave", "Saved cover to external via SAF: $uri")
+                    }
+                }
+            } catch (e: Exception) {
+                Log.e("ImageSave", "Error saving cover to external via SAF", e)
+            }
+        }
+    }
 }
 
 
